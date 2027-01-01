@@ -72,7 +72,7 @@ export function StreetDetail() {
       </aside>
     </div>
     <section className={s.campaign}>
-      <img alt="" height={667} loading="lazy" src={`${import.meta.env.BASE_URL}showcase/street/photos/street-sidewalk.jpg`} width={1000} />
+      <img alt="" height={680} loading="lazy" src={`${import.meta.env.BASE_URL}showcase/street/photos/street-crop-left.jpg`} width={1120} />
       <p>WORN IN.<br />NOT WORN OUT.</p>
     </section>
     </>

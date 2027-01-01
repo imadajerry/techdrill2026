@@ -65,7 +65,7 @@ export function StreetHome() {
 
       <section className={s.spread}>
         <figure className={s.spreadPhoto} data-reveal>
-          <img alt="Pair of white sneakers on rough concrete, seen from above" height={1333} loading="lazy" src={photo('street-concrete')} width={1000} />
+          <img alt="White sneaker and dark trousers in black and white" height={1250} loading="lazy" src={photo('street-mono')} width={1000} />
         </figure>
         <div className={s.spreadText} data-reveal>
           <span className={s.num}>01</span>
@@ -99,7 +99,7 @@ export function StreetHome() {
       </section>
 
       <section className={s.quote} data-reveal>
-        <img alt="" height={667} loading="lazy" src={photo('street-mono')} width={1000} />
+        <img alt="" height={450} loading="lazy" src={photo('street-crop-wide')} width={750} />
         <blockquote>
           <p>“If everyone has them, we already missed.”</p>
           <cite>— THE TECHDRILL RULE</cite>
