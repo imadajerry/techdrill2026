@@ -19,9 +19,11 @@ import FavouritesPage from '../pages/customer/FavouritesPage'
 import HomePage from '../pages/customer/HomePage'
 import OrdersPage from '../pages/customer/OrdersPage'
 import ProductsPage from '../pages/customer/ProductsPage'
+import ShowcasePage from '../showcase/ShowcasePage'
 import ProtectedRoute from './ProtectedRoute'
 
 const router = createBrowserRouter([
+  { path: '/showcase', element: <ShowcasePage /> },
   {
     element: <AuthLayout />,
     children: [
