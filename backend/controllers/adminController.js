@@ -3,6 +3,7 @@ const User = require('../models/userModel');
 const Product = require('../models/productModel');
 const { ok, fail } = require('../utils/responseHelper');
 const { normalizeProduct } = require('./productController');
+const { isNonNegInt, isMoney } = require('../utils/validate');
 
 // 📊 Dashboard summary
 const getDashboard = (req, res) => {
@@ -117,6 +118,9 @@ const getInventory = (req, res) => {
 const updateInventory = (req, res) => {
   const { id } = req.params;
   const { stock, price } = req.body;
+
+  if (stock !== undefined && !isNonNegInt(stock)) return fail(res, 'Stock must be a whole number of zero or more.');
+  if (price !== undefined && (!isMoney(price) || Number(price) <= 0)) return fail(res, 'Price must be a positive number.');
 
   if (stock !== undefined) {
     Product.updateStock(id, stock, (err) => {

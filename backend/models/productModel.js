@@ -40,7 +40,7 @@ const getProductsByCategory = (category, callback) => {
 
 // 🔍 Search products by name, description, or category
 const searchProducts = (query, callback) => {
-  const keyword = `%${query}%`;
+  const keyword = `%${String(query).replace(/[\\%_]/g, '\\$&')}%`;
   db.query(
     "SELECT id, name, category, price, description FROM products WHERE name LIKE ? OR category LIKE ? OR description LIKE ? LIMIT 3", 
     [keyword, keyword, keyword], 

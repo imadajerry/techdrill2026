@@ -44,13 +44,13 @@ const getCartByUser = (userId, callback) => {
 };
 
 // ✏️ Update quantity
-const updateCartItem = (id, quantity, callback) => {
-  db.query("UPDATE cart SET quantity = ? WHERE id = ?", [quantity, id], callback);
+const updateCartItem = (id, userId, quantity, callback) => {
+  db.query("UPDATE cart SET quantity = ? WHERE id = ? AND user_id = ?", [quantity, id, userId], callback);
 };
 
 // ❌ Remove item
-const removeFromCart = (id, callback) => {
-  db.query("DELETE FROM cart WHERE id = ?", [id], callback);
+const removeFromCart = (id, userId, callback) => {
+  db.query("DELETE FROM cart WHERE id = ? AND user_id = ?", [id, userId], callback);
 };
 
 // 🗑️ Clear entire cart for user (after checkout)

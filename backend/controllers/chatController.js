@@ -2,14 +2,19 @@ const { Groq } = require('groq-sdk');
 const Product = require('../models/productModel');
 const { ok, fail } = require('../utils/responseHelper');
 
-const groq = new Groq({
-    apiKey: process.env.GROQ_API_KEY,
-});
+let groqClient;
+const getGroq = () => {
+    if (!groqClient) groqClient = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    return groqClient;
+};
 
 const handleChat = (req, res) => {
     const { message, language } = req.body;
-    if (!message || message.trim() === '') {
+    if (typeof message !== 'string' || message.trim() === '') {
         return fail(res, 'Message cannot be empty.', 400);
+    }
+    if (message.length > 500) {
+        return fail(res, 'Message is too long (500 characters max).', 400);
     }
 
     const cleanMsg = message.toLowerCase().replace(/\b(hello|hi|hey|show|find|buy|me|a|what|do|you|have|about|the|is|there|any)\b/gi, '').trim().split(' ')[0] || '';
@@ -33,7 +38,7 @@ const handleChat = (req, res) => {
                 context += `\nRelevant store products available in our database:\n${catalog}`;
             }
 
-            const completion = await groq.chat.completions.create({
+            const completion = await getGroq().chat.completions.create({
                 messages: [
                     { role: "system", content: context },
                     { role: "user", content: message }
@@ -63,7 +68,7 @@ const handleChat = (req, res) => {
                 answerText = answerText.replace(productRegex, '').trim();
 
                 // Map to real products
-                recommendedProducts = contextProducts.filter(p => recommendedIds.includes(p.id));
+                recommendedProducts = (contextProducts || []).filter(p => recommendedIds.includes(p.id));
             }
 
             return ok(res, {

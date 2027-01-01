@@ -4,10 +4,23 @@ const { ok, fail } = require('../utils/responseHelper');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+const { toPosInt, isMoney, cleanStr } = require('../utils/validate');
+
+// Created lazily so the server (and tests) can start without Razorpay keys.
+let razorpayClient;
+const getRazorpay = () => {
+  if (!razorpayClient) {
+    razorpayClient = new Razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID,
+      key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+  }
+  return razorpayClient;
+};
+
+const PAYMENT_METHODS = ['COD', 'Razorpay'];
+const MAX_ITEMS = 50;
+const MAX_QTY = 20;
 
 // Transform flat joined rows into nested CustomerOrder shape
 function groupOrderRows(rows) {
@@ -85,68 +98,89 @@ function createEtaDate() {
 }
 
 // ➕ Place Order
-const placeOrder = (req, res) => {
+// Prices, totals and stock are decided on the server; client-sent totals are only
+// used as a consistency check, never trusted.
+const placeOrder = async (req, res) => {
   const userId = req.user.sub;
-  const { items, total_amount, payment_method, shipping_address, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+  const body = req.body || {};
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
+  const paymentMethod = body.payment_method || 'COD';
 
-  if (!items || items.length === 0) {
+  if (!Array.isArray(body.items) || body.items.length === 0) {
     return fail(res, 'Order must contain at least one item.');
   }
+  if (body.items.length > MAX_ITEMS) return fail(res, 'Too many items in one order.');
 
-  if (!shipping_address || !shipping_address.trim()) {
-    return fail(res, 'Shipping address is required.');
+  const items = [];
+  for (const raw of body.items) {
+    const product_id = toPosInt(raw && raw.product_id);
+    const quantity = toPosInt(raw && raw.quantity);
+    if (!product_id || !quantity || quantity > MAX_QTY) {
+      return fail(res, `Each item needs a valid product_id and a quantity between 1 and ${MAX_QTY}.`);
+    }
+    items.push({ product_id, quantity, size: cleanStr(raw.size, 20) });
   }
 
-  if (payment_method === 'Razorpay') {
+  const address = cleanStr(body.shipping_address, 500);
+  if (!address) return fail(res, 'Shipping address is required.');
+  if (!PAYMENT_METHODS.includes(paymentMethod)) return fail(res, 'Unsupported payment method.');
+
+  let paidAmount = null;
+  if (paymentMethod === 'Razorpay') {
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return fail(res, 'Missing Razorpay payment details.');
     }
+    if (!process.env.RAZORPAY_KEY_SECRET) return fail(res, 'Online payments are not configured.', 503);
 
-    const sign = razorpay_order_id + '|' + razorpay_payment_id;
     const expectedSign = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-      .update(sign.toString())
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
-
-    if (razorpay_signature !== expectedSign) {
+    const given = Buffer.from(String(razorpay_signature));
+    const expected = Buffer.from(expectedSign);
+    if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
       return fail(res, 'Invalid payment signature.');
+    }
+
+    try {
+      if (await Order.paymentAlreadyUsed(razorpay_payment_id)) {
+        return fail(res, 'This payment has already been used for an order.', 409);
+      }
+      const rzpOrder = await getRazorpay().orders.fetch(razorpay_order_id);
+      paidAmount = Number(rzpOrder.amount) / 100;
+    } catch (err) {
+      console.error('Razorpay verify error:', err);
+      return fail(res, 'Could not verify the payment.', 502);
     }
   }
 
-  const orderData = {
-    user_id: userId,
-    total_amount,
-    payment_method: payment_method || 'COD',
-    payment_status: payment_method === 'Razorpay' ? 'paid' : 'pending',
-    shipping_address: shipping_address.trim(),
-    eta: createEtaDate(),
-    tracking_note: 'Order confirmed and waiting for ops acceptance. Tracking will update from the admin queue.',
-    razorpay_order_id,
-    razorpay_payment_id,
-    razorpay_signature,
-  };
+  const clientTotal = body.total_amount != null && isMoney(body.total_amount) ? Number(body.total_amount) : null;
 
-  Order.createOrder(orderData, (err, result) => {
-    if (err) return fail(res, 'Database error.', 500);
-
-    const orderId = result.insertId;
-
-    Order.addOrderItems(orderId, items, (err) => {
-      if (err) return fail(res, 'Failed to add order items.', 500);
-
-      // Clear cart after order placed
-      Cart.clearCartByUser(userId, () => {
-        // Fetch the just-created order to return it fully populated
-        Order.getOrderById(orderId, (err, rows) => {
-          if (err || rows.length === 0) {
-            return ok(res, { id: String(orderId) }, 'Order placed successfully.', 201);
-          }
-          const orders = groupOrderRows(rows);
-          return ok(res, orders[0], 'Order placed successfully.', 201);
-        });
-      });
+  try {
+    const { orderId } = await Order.placeOrderTx(userId, items, {
+      expectedTotal: clientTotal,
+      paidAmount,
+      payment_method: paymentMethod,
+      payment_status: paymentMethod === 'Razorpay' ? 'paid' : 'pending',
+      shipping_address: address,
+      eta: createEtaDate(),
+      tracking_note: 'Order confirmed and waiting for ops acceptance. Tracking will update from the admin queue.',
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
     });
-  });
+
+    Order.getOrderById(orderId, (err, rows) => {
+      if (err || rows.length === 0) {
+        return ok(res, { id: String(orderId) }, 'Order placed successfully.', 201);
+      }
+      return ok(res, groupOrderRows(rows)[0], 'Order placed successfully.', 201);
+    });
+  } catch (err) {
+    if (err.http) return fail(res, err.message, err.http);
+    console.error('placeOrder error:', err);
+    return fail(res, 'Database error.', 500);
+  }
 };
 
 // 📥 Get user orders
@@ -171,6 +205,7 @@ const getAllOrders = (req, res) => {
 const updateStatus = (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
+  if (!toPosInt(id)) return fail(res, 'Invalid order id.');
 
   const validStatus = ['placed', 'accepted', 'rejected', 'processed', 'dispatched', 'delivered'];
 
@@ -180,8 +215,9 @@ const updateStatus = (req, res) => {
 
   const trackingNote = getTrackingNote(status);
 
-  Order.updateOrderStatus(id, status, trackingNote, (err) => {
+  Order.updateOrderStatus(id, status, trackingNote, (err, result) => {
     if (err) return fail(res, 'Database error.', 500);
+    if (result && result.affectedRows === 0) return fail(res, 'Order not found.', 404);
     return ok(res, { id: String(id), status, trackingNote }, 'Order status updated.');
   });
 };
@@ -190,17 +226,17 @@ const updateStatus = (req, res) => {
 const createRazorpayOrder = async (req, res) => {
   try {
     const { amount } = req.body;
-    if (!amount) {
-      return fail(res, 'Amount is required.');
+    if (!isMoney(amount) || Number(amount) <= 0) {
+      return fail(res, 'A valid amount is required.');
     }
 
     const options = {
-      amount: Math.round(amount * 100), // convert to paise
+      amount: Math.round(Number(amount) * 100), // convert to paise
       currency: "INR",
       receipt: "rcpt_" + Date.now(),
     };
     
-    const order = await razorpay.orders.create(options);
+    const order = await getRazorpay().orders.create(options);
     return ok(res, order, 'Razorpay order created successfully.');
   } catch (err) {
     console.error('Razorpay Error:', err);
