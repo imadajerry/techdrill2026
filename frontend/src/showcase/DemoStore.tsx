@@ -16,7 +16,7 @@ export default function DemoStore() {
   const { Header, Footer } = theme
 
   return (
-    <DemoProvider base={`/themes/${theme.id}`} layout={layout}>
+    <DemoProvider base={`/themes/${theme.id}`} layout={layout} themeId={theme.id}>
       {embed ? null : (
         <div className={s.bar}>
           <Link className={s.barLink} to="/themes">← All themes</Link>

@@ -22,24 +22,35 @@ export function PopHeader() {
 
 export function PopHome() {
   const { base, layout, products } = useDemo()
+  const ticker = '★ FREE GIFT WRAP ★ NEW DROPS EVERY FRIDAY ★ SUPER COMFY SOLES ★ EASY RETURNS '.repeat(3)
   return (
     <>
-
-
       <section className={s.hero}>
-        <div className={s.blob} />
+        <span className={`${s.float} ${s.f1}`}>★</span>
+        <span className={`${s.float} ${s.f2}`}>●</span>
+        <span className={`${s.float} ${s.f3}`}>✦</span>
         <div className={s.heroCopy}>
           <span className={s.sticker}>new!</span>
           <h1>Kicks that make you <i>smile</i>.</h1>
           <p>Bright, bouncy and super comfy — for every little adventure.</p>
-          <Link className={s.cta} to={`${base}/products`}>Let&apos;s shop</Link>
+          <div className={s.btnRow}>
+            <Link className={s.cta} to={`${base}/products`}>Let&apos;s shop</Link>
+            <Link className={s.ctaAlt} to={`${base}/cart`}>My bag</Link>
+          </div>
+          <p className={s.proof}>★★★★★ <b>4.9</b> — loved by 10,000+ happy feet</p>
         </div>
-        <img alt="" className={s.heroImg} src={products[0]?.image} />
+        <div className={s.stage}>
+          <div className={s.blob} />
+          <img alt="" className={s.heroImg} src={products[0]?.image} />
+          <span className={s.offer}>up to<br /><b>25%</b><br />off</span>
+        </div>
       </section>
+
+      <div className={s.marquee}><span>{ticker}</span></div>
 
       <section className={s.cats}>
         {['Running', 'Lifestyle', 'Outdoor', 'Training', 'Casual'].map((c, i) => (
-          <span key={c} style={{ background: tints[i] }}>{c}</span>
+          <Link key={c} to={`${base}/products`} style={{ background: tints[i] }}>{c}</Link>
         ))}
       </section>
 
@@ -60,15 +71,46 @@ export function PopHome() {
         </div>
       </section>
 
+      <section className={s.why}>
+        {[
+          ['1', 'Super soft soles', 'Cushy all day, from school run to playground.', '#ffe066'],
+          ['2', 'Free gift wrap', 'Every order arrives ready to give.', '#ffd6e8'],
+          ['3', 'Easy swaps', 'Wrong size? Swap it free within 30 days.', '#d6f0ff'],
+        ].map(([n, t, d, c]) => (
+          <div key={n} className={s.whyCard} style={{ background: c }}>
+            <span className={s.num}>{n}</span>
+            <h3>{t}</h3>
+            <p>{d}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className={s.club}>
+        <div>
+          <h2>Join the fun club</h2>
+          <p>Get first dibs on new drops and birthday surprises.</p>
+        </div>
+        <div className={s.clubForm}>
+          <input aria-label="Email" placeholder="your@email.com" readOnly />
+          <button type="button">Sign me up!</button>
+        </div>
+      </section>
     </>
   )
 }
 
 export function PopFooter() {
   return (
-    <>
-      <footer className={s.foot}>Made with ♥ · Free gift wrap on every order</footer>
-
-    </>
+    <footer className={s.foot}>
+      <div className={s.footGrid}>
+        <div>
+          <span className={s.footLogo}>tech<b>drill</b> ✦</span>
+          <p>Bright kicks for bright days.</p>
+        </div>
+        <div><b>Shop</b><span>New in</span><span>Gifts</span><span>Sale</span></div>
+        <div><b>Help</b><span>Sizing</span><span>Returns</span><span>Contact</span></div>
+      </div>
+      <p className={s.footNote}>Made with ♥ · Free gift wrap on every order</p>
+    </footer>
   )
 }

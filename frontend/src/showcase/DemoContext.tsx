@@ -23,14 +23,16 @@ const DemoContext = createContext<Demo | null>(null)
 export function DemoProvider({
   base,
   layout,
+  themeId,
   children,
-}: PropsWithChildren<{ base: string; layout: Layout }>) {
+}: PropsWithChildren<{ base: string; layout: Layout; themeId: string }>) {
   const [lines, setLines] = useState<CartLine[]>([])
   const value = useMemo<Demo>(
     () => ({
       base,
       layout,
-      products: catalogProducts,
+      // Each theme ships its own illustrated product images (public/showcase/<theme>/).
+      products: catalogProducts.map((p) => ({ ...p, image: `/showcase/${themeId}/${p.id}.svg` })),
       lines,
       count: lines.reduce((n, l) => n + l.qty, 0),
       total: lines.reduce((n, l) => n + l.qty * l.product.price, 0),
@@ -48,7 +50,7 @@ export function DemoProvider({
             .filter((l) => l.qty > 0),
         ),
     }),
-    [base, layout, lines],
+    [base, layout, lines, themeId],
   )
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>
 }
