@@ -22,13 +22,12 @@ import ProductsPage from '../pages/customer/ProductsPage'
 import DemoStore from '../showcase/DemoStore'
 import ThemeGallery from '../showcase/ThemeGallery'
 import { demoThemes } from '../showcase/themes'
-import { CartPage as DemoCart, DetailPage as DemoDetail, ListingPage as DemoListing } from '../showcase/pages/ShopPages'
 import ProtectedRoute from './ProtectedRoute'
 
-function ThemeHome() {
+function ThemePage({ page }: { page: 'Home' | 'Listing' | 'Detail' | 'Cart' }) {
   const { themeId } = useParams()
-  const Home = demoThemes.find((t) => t.id === themeId)?.Home
-  return Home ? <Home /> : null
+  const Page = demoThemes.find((t) => t.id === themeId)?.[page]
+  return Page ? <Page /> : null
 }
 
 const router = createBrowserRouter([
@@ -38,10 +37,10 @@ const router = createBrowserRouter([
     path: '/themes/:themeId',
     element: <DemoStore />,
     children: [
-      { index: true, element: <ThemeHome /> },
-      { path: 'products', element: <DemoListing /> },
-      { path: 'products/:productId', element: <DemoDetail /> },
-      { path: 'cart', element: <DemoCart /> },
+      { index: true, element: <ThemePage page="Home" /> },
+      { path: 'products', element: <ThemePage page="Listing" /> },
+      { path: 'products/:productId', element: <ThemePage page="Detail" /> },
+      { path: 'cart', element: <ThemePage page="Cart" /> },
     ],
   },
   {

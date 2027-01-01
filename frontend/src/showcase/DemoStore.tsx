@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { DemoProvider, type Layout } from './DemoContext'
-import './pages/themeVars.css'
 import { demoThemes } from './themes'
 import s from './DemoStore.module.css'
 

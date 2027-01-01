@@ -8,6 +8,11 @@ import { PopFooter, PopHeader, PopHome } from './designs/PopDesign'
 import street from './designs/StreetDesign.module.css'
 import { StreetFooter, StreetHeader, StreetHome } from './designs/StreetDesign'
 
+import { MinimalCart, MinimalDetail, MinimalListing } from './shop/MinimalShop'
+import { OriginalCart, OriginalDetail, OriginalListing } from './shop/OriginalShop'
+import { PopCart, PopDetail, PopListing } from './shop/PopShop'
+import { StreetCart, StreetDetail, StreetListing } from './shop/StreetShop'
+
 export type DemoTheme = {
   id: string
   name: string
@@ -18,11 +23,14 @@ export type DemoTheme = {
   Header: ComponentType
   Footer: ComponentType
   Home: ComponentType
+  Listing: ComponentType
+  Detail: ComponentType
+  Cart: ComponentType
 }
 
-// A theme = its own header, footer and home page, plus a `data-theme` look for
-// the shared shop pages (listing, product, cart) defined in pages/themeVars.css.
-// To add a theme: build those three components and add an entry here.
+// A theme = its own header, footer, home, listing, product and bag pages,
+// and// its own listing, product and bag pages.
+// To add a theme: build those components and add an entry here.
 export const demoThemes: DemoTheme[] = [
   {
     id: 'original',
@@ -34,6 +42,9 @@ export const demoThemes: DemoTheme[] = [
     Header: OriginalHeader,
     Footer: OriginalFooter,
     Home: OriginalHome,
+    Listing: OriginalListing,
+    Detail: OriginalDetail,
+    Cart: OriginalCart,
   },
   {
     id: 'street',
@@ -45,6 +56,9 @@ export const demoThemes: DemoTheme[] = [
     Header: StreetHeader,
     Footer: StreetFooter,
     Home: StreetHome,
+    Listing: StreetListing,
+    Detail: StreetDetail,
+    Cart: StreetCart,
   },
   {
     id: 'minimal',
@@ -56,6 +70,9 @@ export const demoThemes: DemoTheme[] = [
     Header: MinimalHeader,
     Footer: MinimalFooter,
     Home: MinimalHome,
+    Listing: MinimalListing,
+    Detail: MinimalDetail,
+    Cart: MinimalCart,
   },
   {
     id: 'pop',
@@ -67,5 +84,8 @@ export const demoThemes: DemoTheme[] = [
     Header: PopHeader,
     Footer: PopFooter,
     Home: PopHome,
+    Listing: PopListing,
+    Detail: PopDetail,
+    Cart: PopCart,
   },
 ]
