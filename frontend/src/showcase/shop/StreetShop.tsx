@@ -44,6 +44,7 @@ export function StreetDetail() {
   if (!product) return null
   const pct = Math.min(100, product.stock * 6)
   return (
+    <>
     <div className={s.detail}>
       <div className={s.images}>
         <img alt={product.name} height={900} src={product.image} width={900} />
@@ -70,6 +71,11 @@ export function StreetDetail() {
         </table>
       </aside>
     </div>
+    <section className={s.campaign}>
+      <img alt="" height={667} loading="lazy" src={`${import.meta.env.BASE_URL}showcase/street/photos/street-sidewalk.jpg`} width={1000} />
+      <p>WORN IN.<br />NOT WORN OUT.</p>
+    </section>
+    </>
   )
 }
 

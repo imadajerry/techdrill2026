@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { useDemo } from '../DemoContext'
+import { useReveal } from './useReveal'
 import s from './StreetDesign.module.css'
 
 export function StreetHeader() {
@@ -28,18 +29,26 @@ const calendar = [
   ['DROP 04', 'NOW', 'LIVE'],
 ]
 
+const photo = (n: string) => `${import.meta.env.BASE_URL}showcase/street/photos/${n}.jpg`
+
 export function StreetHome() {
   const { base, layout, products } = useDemo()
+  const ref = useReveal<HTMLDivElement>()
   return (
-    <>
+    <div className={s.page} ref={ref}>
       <section className={s.hero}>
-        <h1 className={s.mega}>NOT<br />FOR<br />EVERY<br />FOOT.</h1>
-        <div className={s.heroSide}>
+        <img alt="Two pairs of white sneakers on cracked asphalt" className={s.heroImg} fetchPriority="high" height={750} src={photo('street-hero')} width={1000} />
+        <div className={s.heroShade} />
+        <h1 className={s.mega}>
+          <span>NOT FOR</span>
+          <span>EVERY <em>FOOT.</em></span>
+        </h1>
+        <div className={s.heroBar}>
           <div className={s.countdown}>
             <small>DROP 04 CLOSES IN</small>
             <b aria-label="2 hours 14 minutes 36 seconds">02 : 14 : 36</b>
           </div>
-          <img alt={`${products[0]?.name} on a dark neon background`} height={520} src={products[0]?.image} width={520} />
+          <p>Six pairs. Cut once, never restocked.</p>
           <Link className={s.cta} to={`${base}/products`}>COP THE DROP →</Link>
         </div>
       </section>
@@ -54,14 +63,26 @@ export function StreetHome() {
         ))}
       </section>
 
+      <section className={s.spread}>
+        <figure className={s.spreadPhoto} data-reveal>
+          <img alt="Pair of white sneakers on rough concrete, seen from above" height={1333} loading="lazy" src={photo('street-concrete')} width={1000} />
+        </figure>
+        <div className={s.spreadText} data-reveal>
+          <span className={s.num}>01</span>
+          <h2>Made for the<br />walk there.</h2>
+          <p>Every pair starts on pavement, not in a studio. We test on cracked concrete, wet crosswalks and the long way home — then we cut the run to six sizes a colourway and stop.</p>
+          <Link className={s.textLink} to={`${base}/products`}>SEE WHAT SURVIVED →</Link>
+        </div>
+      </section>
+
       <section className={s.body}>
-        <div className={s.head}>
+        <div className={s.head} data-reveal>
           <h2>LATEST DROPS</h2>
           <p>Six pairs. Once they&apos;re gone, they&apos;re gone.</p>
         </div>
         <div className={layout === 'list' ? s.rows : s.rail}>
           {products.map((p, i) => (
-            <Link className={s.card} key={p.id} to={`${base}/products/${p.id}`}>
+            <Link className={s.card} data-reveal key={p.id} style={{ '--d': `${i * 70}ms` } as React.CSSProperties} to={`${base}/products/${p.id}`}>
               <div className={s.imgWrap}>
                 {p.badge ? <span className={s.tag}>{p.badge.toUpperCase()}</span> : null}
                 <img alt={p.name} height={400} loading="lazy" src={p.image} width={400} />
@@ -77,7 +98,15 @@ export function StreetHome() {
         </div>
       </section>
 
-      <section className={s.notify}>
+      <section className={s.quote} data-reveal>
+        <img alt="" height={667} loading="lazy" src={photo('street-mono')} width={1000} />
+        <blockquote>
+          <p>“If everyone has them, we already missed.”</p>
+          <cite>— THE TECHDRILL RULE</cite>
+        </blockquote>
+      </section>
+
+      <section className={s.notify} data-reveal>
         <h2>SIZES GO FIRST.</h2>
         <p>Get the drop link 10 minutes before everyone else.</p>
         <div className={s.notifyForm}>
@@ -85,7 +114,7 @@ export function StreetHome() {
           <button type="button">NOTIFY ME</button>
         </div>
       </section>
-    </>
+    </div>
   )
 }
 
