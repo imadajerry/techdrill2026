@@ -1,0 +1,5 @@
+.wrap{background:var(--color-background);color:var(--color-text-muted);font-family:var(--font-body);padding-top:24px}
+.content{max-width:1300px;margin:0 auto;padding:32px 20px 64px}
+.list{display:grid;gap:20px}
+.rowCard{display:grid;grid-template-columns:220px 1fr}
+@media(max-width:700px){.rowCard{grid-template-columns:1fr}}

@@ -1,0 +1,26 @@
+/* Look of the shared shop pages (listing, product, cart) per theme. */
+[data-theme] {
+  --t-bg: #fff; --t-surface: #fff; --t-text: #111; --t-muted: #666;
+  --t-accent: #111; --t-accent-text: #fff; --t-radius: 12px; --t-btn-radius: 999px;
+  --t-border: 1px solid rgba(0,0,0,.12); --t-shadow: none;
+  --t-display: Georgia, serif; --t-body: system-ui, sans-serif; --t-caps: none; --t-weight: 700;
+}
+[data-theme='original'] {
+  --t-bg: #f7f1e8; --t-surface: #fff; --t-text: #201913; --t-muted: #6f6256; --t-accent: #c8572b;
+  --t-radius: 28px; --t-border: 1px solid rgba(93,72,55,.16); --t-shadow: 0 20px 40px rgba(32,25,19,.08);
+}
+[data-theme='street'] {
+  --t-bg: #0b0b0d; --t-surface: #0b0b0d; --t-text: #f2f2f2; --t-muted: #9a9aa3; --t-accent: #d4ff3a; --t-accent-text: #0b0b0d;
+  --t-radius: 0; --t-btn-radius: 0; --t-border: 2px solid #f2f2f2; --t-shadow: 6px 6px 0 #f2f2f2;
+  --t-display: Impact, 'Arial Black', sans-serif; --t-body: 'Helvetica Neue', Arial, sans-serif; --t-caps: uppercase; --t-weight: 900;
+}
+[data-theme='minimal'] {
+  --t-bg: #fff; --t-surface: #fafafa; --t-text: #111; --t-muted: #777; --t-accent: #111;
+  --t-radius: 0; --t-btn-radius: 0; --t-border: 1px solid #e6e6e6;
+  --t-display: 'Helvetica Neue', Arial, sans-serif; --t-body: 'Helvetica Neue', Arial, sans-serif; --t-weight: 300;
+}
+[data-theme='pop'] {
+  --t-bg: #fff4fb; --t-surface: #fff; --t-text: #2b1b4a; --t-muted: #7a6a99; --t-accent: #ff4f9a;
+  --t-radius: 28px; --t-border: 3px solid #2b1b4a; --t-shadow: 0 6px 0 #2b1b4a;
+  --t-display: 'Trebuchet MS', Arial, sans-serif; --t-body: 'Trebuchet MS', Arial, sans-serif;
+}

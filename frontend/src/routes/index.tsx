@@ -1,4 +1,4 @@
-import { RouterProvider, createBrowserRouter } from 'react-router-dom'
+import { Navigate, RouterProvider, createBrowserRouter, useParams } from 'react-router-dom'
 import FeaturePlaceholder from '../components/feedback/FeaturePlaceholder'
 import AdminLayout from '../components/layout/AdminLayout'
 import AuthLayout from '../components/layout/AuthLayout'
@@ -19,11 +19,31 @@ import FavouritesPage from '../pages/customer/FavouritesPage'
 import HomePage from '../pages/customer/HomePage'
 import OrdersPage from '../pages/customer/OrdersPage'
 import ProductsPage from '../pages/customer/ProductsPage'
-import ShowcasePage from '../showcase/ShowcasePage'
+import DemoStore from '../showcase/DemoStore'
+import ThemeGallery from '../showcase/ThemeGallery'
+import { demoThemes } from '../showcase/themes'
+import { CartPage as DemoCart, DetailPage as DemoDetail, ListingPage as DemoListing } from '../showcase/pages/ShopPages'
 import ProtectedRoute from './ProtectedRoute'
 
+function ThemeHome() {
+  const { themeId } = useParams()
+  const Home = demoThemes.find((t) => t.id === themeId)?.Home
+  return Home ? <Home /> : null
+}
+
 const router = createBrowserRouter([
-  { path: '/showcase', element: <ShowcasePage /> },
+  { path: '/showcase', element: <Navigate to="/themes" replace /> },
+  { path: '/themes', element: <ThemeGallery /> },
+  {
+    path: '/themes/:themeId',
+    element: <DemoStore />,
+    children: [
+      { index: true, element: <ThemeHome /> },
+      { path: 'products', element: <DemoListing /> },
+      { path: 'products/:productId', element: <DemoDetail /> },
+      { path: 'cart', element: <DemoCart /> },
+    ],
+  },
   {
     element: <AuthLayout />,
     children: [
