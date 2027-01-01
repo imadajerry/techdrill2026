@@ -13,7 +13,7 @@ export function useListing() {
 }
 
 export function useDetail() {
-  const { add, products } = useDemo()
+  const { add, products, themeId } = useDemo()
   const { productId } = useParams()
   const product = products.find((p) => p.id === productId)
   const [size, setSize] = useState(sizes[1])
@@ -21,6 +21,7 @@ export function useDetail() {
   const related = products.filter((p) => p.id !== productId).slice(0, 3)
   return {
     product,
+    detailImage: product ? `/showcase/${themeId}/${product.id}-detail.svg` : '',
     size,
     setSize,
     added,

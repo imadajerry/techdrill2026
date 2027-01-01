@@ -50,14 +50,15 @@ export function OriginalListing() {
 
 export function OriginalDetail() {
   const { base } = useDemo()
-  const { product, size, setSize, added, addToBag, related } = useDetail()
+  const { product, detailImage, size, setSize, added, addToBag, related } = useDetail()
   if (!product) return null
   return (
     <div style={{ maxWidth: 1300, margin: '0 auto', padding: '32px 20px 64px' }}>
       <div className={c.page}>
         <div className={c.cartLayout}>
           <div className={c.heroSpotlight}>
-            <img alt={product.name} className={c.heroImage} style={{ height: 460 }} src={product.image} />
+            <img alt={product.name} className={c.heroImage} height={460} style={{ height: 420 }} src={product.image} width={460} />
+            <img alt={`${product.name} close-up`} className={c.heroImage} height={200} style={{ height: 200 }} src={detailImage} width={460} />
           </div>
           <SectionCard title={product.name} description={product.description}>
             <p className={c.heroLabel}>{product.category} · {product.stock} left in stock</p>

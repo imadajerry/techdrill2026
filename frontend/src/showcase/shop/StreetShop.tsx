@@ -24,7 +24,7 @@ export function StreetListing() {
         <div className={layout === 'list' ? s.rows : s.grid}>
           {shown.map((p, i) => (
             <Link className={s.tile} key={p.id} to={`${base}/products/${p.id}`}>
-              <img alt={p.name} src={p.image} />
+              <img alt={p.name} height={400} loading="lazy" src={p.image} width={400} />
               <div>
                 <span className={s.n}>{String(i + 1).padStart(2, '0')}</span>
                 <b>{p.name.toUpperCase()}</b>
@@ -40,14 +40,14 @@ export function StreetListing() {
 
 export function StreetDetail() {
   const { base } = useDemo()
-  const { product, size, setSize, added, addToBag } = useDetail()
+  const { product, detailImage, size, setSize, added, addToBag } = useDetail()
   if (!product) return null
   const pct = Math.min(100, product.stock * 6)
   return (
     <div className={s.detail}>
       <div className={s.images}>
-        <img alt={product.name} src={product.image} />
-        <img alt="" src={product.image} style={{ objectPosition: 'top' }} />
+        <img alt={product.name} height={900} src={product.image} width={900} />
+        <img alt={`${product.name} close-up`} height={900} src={detailImage} width={900} />
       </div>
       <aside className={s.panel}>
         <Link className={s.back} to={`${base}/products`}>← ALL DROPS</Link>

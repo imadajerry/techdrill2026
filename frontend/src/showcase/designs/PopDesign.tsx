@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { useDemo } from '../DemoContext'
 import s from './PopDesign.module.css'
 
-const tints = ['#ffd6e8', '#d6f0ff', '#fff0b8', '#d9f7d0', '#e6d9ff', '#ffe0c7']
 
 export function PopHeader() {
   const { base, count } = useDemo()
@@ -22,45 +21,42 @@ export function PopHeader() {
 
 export function PopHome() {
   const { base, layout, products } = useDemo()
-  const ticker = '★ FREE GIFT WRAP ★ NEW DROPS EVERY FRIDAY ★ SUPER COMFY SOLES ★ EASY RETURNS '.repeat(3)
+  const ticker = 'Free gift wrap  ·  New colours every Friday  ·  Super comfy soles  ·  Easy swaps  ·  '.repeat(4)
   return (
     <>
       <section className={s.hero}>
-        <span className={`${s.float} ${s.f1}`}>★</span>
-        <span className={`${s.float} ${s.f2}`}>●</span>
-        <span className={`${s.float} ${s.f3}`}>✦</span>
         <div className={s.heroCopy}>
-          <span className={s.sticker}>new!</span>
-          <h1>Kicks that make you <i>smile</i>.</h1>
+          <span className={s.sticker}>New colours</span>
+          <h1>Shoes that make every step a <i>smile</i>.</h1>
           <p>Bright, bouncy and super comfy — for every little adventure.</p>
           <div className={s.btnRow}>
             <Link className={s.cta} to={`${base}/products`}>Let&apos;s shop</Link>
             <Link className={s.ctaAlt} to={`${base}/cart`}>My bag</Link>
           </div>
-          <p className={s.proof}>★★★★★ <b>4.9</b> — loved by 10,000+ happy feet</p>
+          <p className={s.proof}>★★★★★ <b>4.9</b> · loved by 10,000+ happy feet</p>
         </div>
         <div className={s.stage}>
           <div className={s.blob} />
-          <img alt="" className={s.heroImg} src={products[0]?.image} />
+          <img alt={`${products[0]?.name}, a smiling blue sneaker`} className={s.heroImg} height={520} src={products[0]?.image} width={520} />
           <span className={s.offer}>up to<br /><b>25%</b><br />off</span>
         </div>
       </section>
 
-      <div className={s.marquee}><span>{ticker}</span></div>
+      <div aria-hidden="true" className={s.marquee}><span>{ticker}</span></div>
 
       <section className={s.cats}>
         {['Running', 'Lifestyle', 'Outdoor', 'Training', 'Casual'].map((c, i) => (
-          <Link key={c} to={`${base}/products`} style={{ background: tints[i] }}>{c}</Link>
+          <Link className={i === 0 ? s.catOn : undefined} key={c} to={`${base}/products`}>{c}</Link>
         ))}
       </section>
 
       <section className={s.body}>
         <h2>Fan favourites</h2>
         <div className={layout === 'list' ? s.list : s.grid}>
-          {products.map((p, i) => (
-            <Link to={`${base}/products/${p.id}`} className={s.card} key={p.id} style={{ background: tints[i % tints.length], transform: `rotate(${i % 2 ? 1 : -1}deg)` }}>
+          {products.map((p) => (
+            <Link to={`${base}/products/${p.id}`} className={s.card} key={p.id}>
               {p.badge ? <span className={s.pill}>{p.badge}</span> : null}
-              <div className={s.imgWrap}><img alt={p.name} src={p.image} /></div>
+              <div className={s.imgWrap}><img alt={p.name} height={400} loading="lazy" src={p.image} width={400} /></div>
               <h3>{p.name}</h3>
               <div className={s.row}>
                 <span className={s.price}>{formatCurrency(p.price)}</span>
@@ -73,15 +69,25 @@ export function PopHome() {
 
       <section className={s.why}>
         {[
-          ['1', 'Super soft soles', 'Cushy all day, from school run to playground.', '#ffe066'],
-          ['2', 'Free gift wrap', 'Every order arrives ready to give.', '#ffd6e8'],
-          ['3', 'Easy swaps', 'Wrong size? Swap it free within 30 days.', '#d6f0ff'],
+          ['1', 'Super soft soles', 'Cushy all day, from school run to playground.', '#fff1c9'],
+          ['2', 'Free gift wrap', 'Every order arrives ready to give.', '#ffe3da'],
+          ['3', 'Easy swaps', 'Wrong size? Swap it free within 30 days.', '#dff2ff'],
         ].map(([n, t, d, c]) => (
           <div key={n} className={s.whyCard} style={{ background: c }}>
             <span className={s.num}>{n}</span>
             <h3>{t}</h3>
             <p>{d}</p>
           </div>
+        ))}
+      </section>
+
+      <section aria-label="Reviews" className={s.says}>
+        {[
+          ['“My daughter refuses to take them off. Even at bedtime!”', 'Priya, mum of two'],
+          ['“Washed twice, still bright. The swap was so easy.”', 'Rohan, dad of one'],
+          ['“Arrived gift wrapped. Birthday hero status unlocked.”', 'Anjali, auntie'],
+        ].map(([q, w]) => (
+          <figure key={w}><blockquote>{q}</blockquote><figcaption>★★★★★ {w}</figcaption></figure>
         ))}
       </section>
 

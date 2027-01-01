@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useMemo, useState, type PropsWithChildren } from 'react'
 import { catalogProducts } from '../mocks/products'
+import { blurbs } from './copy'
 import type { Product } from '../types/product'
 
 export type Layout = 'grid' | 'list'
@@ -9,6 +10,7 @@ export type CartLine = { product: Product; size: string; qty: number }
 
 type Demo = {
   base: string
+  themeId: string
   layout: Layout
   products: Product[]
   lines: CartLine[]
@@ -30,9 +32,14 @@ export function DemoProvider({
   const value = useMemo<Demo>(
     () => ({
       base,
+      themeId,
       layout,
       // Each theme ships its own illustrated product images (public/showcase/<theme>/).
-      products: catalogProducts.map((p) => ({ ...p, image: `/showcase/${themeId}/${p.id}.svg` })),
+      products: catalogProducts.map((p, i) => ({
+        ...p,
+        image: `/showcase/${themeId}/${p.id}.svg`,
+        description: blurbs[themeId]?.[i] ?? p.description,
+      })),
       lines,
       count: lines.reduce((n, l) => n + l.qty, 0),
       total: lines.reduce((n, l) => n + l.qty * l.product.price, 0),

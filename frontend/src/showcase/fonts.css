@@ -1,0 +1,28 @@
+/* Open-source (OFL) fonts bundled for the theme demos. */
+@font-face{font-family:'Anton';font-weight:400;font-style:normal;font-display:swap;src:url('/showcase/fonts/anton-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Jost';font-weight:200;font-style:normal;font-display:swap;src:url('/showcase/fonts/jost-latin-200-normal.woff2') format('woff2')}
+@font-face{font-family:'Jost';font-weight:300;font-style:normal;font-display:swap;src:url('/showcase/fonts/jost-latin-300-normal.woff2') format('woff2')}
+@font-face{font-family:'Jost';font-weight:400;font-style:normal;font-display:swap;src:url('/showcase/fonts/jost-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Jost';font-weight:500;font-style:normal;font-display:swap;src:url('/showcase/fonts/jost-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Fredoka';font-weight:400;font-style:normal;font-display:swap;src:url('/showcase/fonts/fredoka-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Fredoka';font-weight:600;font-style:normal;font-display:swap;src:url('/showcase/fonts/fredoka-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Fredoka';font-weight:700;font-style:normal;font-display:swap;src:url('/showcase/fonts/fredoka-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:400;font-style:normal;font-display:swap;src:url('/showcase/fonts/space-grotesk-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:500;font-style:normal;font-display:swap;src:url('/showcase/fonts/space-grotesk-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-style:normal;font-display:swap;src:url('/showcase/fonts/space-grotesk-latin-700-normal.woff2') format('woff2')}
+
+/* Accessibility and motion defaults for every demo store */
+[data-theme] a:focus-visible,
+[data-theme] button:focus-visible,
+[data-theme] input:focus-visible {
+  outline: 3px solid #ff8a00;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme] *,
+  [data-theme] *::before,
+  [data-theme] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

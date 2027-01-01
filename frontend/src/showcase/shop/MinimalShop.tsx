@@ -35,7 +35,7 @@ export function MinimalListing() {
         <div className={s.big}>
           {shown.map((p) => (
             <Link key={p.id} to={`${base}/products/${p.id}`} className={s.bigItem}>
-              <div><img alt={p.name} src={p.image} /></div>
+              <div><img alt={p.name} height={400} loading="lazy" src={p.image} width={400} /></div>
               <p><span>{p.name}</span><span className={s.mono}>{formatCurrency(p.price)}</span></p>
             </Link>
           ))}
@@ -47,15 +47,15 @@ export function MinimalListing() {
 
 export function MinimalDetail() {
   const { base } = useDemo()
-  const { product, size, setSize, added, addToBag, related } = useDetail()
+  const { product, detailImage, size, setSize, added, addToBag, related } = useDetail()
   if (!product) return null
   return (
     <div className={s.page}>
       <Link className={s.back} to={`${base}/products`}>← Index</Link>
       <div className={s.detail}>
         <div className={s.stack}>
-          <img alt={product.name} src={product.image} />
-          <img alt="" src={product.image} style={{ objectPosition: 'bottom' }} />
+          <img alt={product.name} height={900} src={product.image} width={900} />
+          <img alt={`${product.name} close-up`} height={900} src={detailImage} width={900} />
         </div>
         <div className={s.sticky}>
           <p className={s.kicker}>{product.category}</p>
