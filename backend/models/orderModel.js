@@ -93,6 +93,46 @@ const getOrderById = (orderId, callback) => {
   db.query(sql, [orderId], callback);
 };
 
+const SHIPPING_FREE_FROM = 10000;
+const SHIPPING_FEE = 299;
+const computeTotal = (subtotal) =>
+  Math.round((subtotal + (subtotal >= SHIPPING_FREE_FROM ? 0 : SHIPPING_FEE)) * 100) / 100;
+
+// Read-only price/stock check used before the payment window opens.
+// Throws an error with .http set when the bag can't be fulfilled.
+async function quoteItems(items) {
+  const ids = [...new Set(items.map((i) => i.product_id))];
+  const [products] = await db.promise().query('SELECT id, name, price, stock FROM products WHERE id IN (?)', [ids]);
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const wanted = new Map();
+  for (const it of items) {
+    if (!byId.has(it.product_id)) throw Object.assign(new Error('A product in your bag no longer exists.'), { http: 404 });
+    wanted.set(it.product_id, (wanted.get(it.product_id) || 0) + it.quantity);
+  }
+  for (const [pid, qty] of wanted) {
+    const p = byId.get(pid);
+    if (p.stock < qty) throw Object.assign(new Error(`Only ${p.stock} left of ${p.name}.`), { http: 409 });
+  }
+  const subtotal = items.reduce((sum, it) => sum + Number(byId.get(it.product_id).price) * it.quantity, 0);
+  return { total: computeTotal(subtotal) };
+}
+
+const getCartItemsForQuote = async (userId) => {
+  const [rows] = await db.promise().query('SELECT product_id, quantity FROM cart WHERE user_id = ?', [userId]);
+  return rows.map((r) => ({ product_id: r.product_id, quantity: r.quantity }));
+};
+
+// A verified payment that could not become an order (e.g. stock ran out after
+// paying). Stored as a rejected, paid order so an admin can refund it; no schema change.
+async function recordOrphanPayment(userId, info, amount) {
+  const [r] = await db.promise().query(
+    `INSERT INTO orders (user_id, total_amount, status, payment_method, payment_status, shipping_address, tracking_note, razorpay_order_id, razorpay_payment_id, razorpay_signature)
+     VALUES (?, ?, 'rejected', 'Razorpay', 'paid', ?, ?, ?, ?, ?)`,
+    [userId, amount, info.shipping_address, 'REFUND DUE: payment received but the order could not be fulfilled (stock changed).',
+      info.razorpay_order_id, info.razorpay_payment_id, info.razorpay_signature]);
+  return r.insertId;
+}
+
 // 🔒 Place an order atomically: lock products, verify stock, decrement stock,
 // insert order + items (prices taken from the catalogue) and clear the cart.
 // `items` is [{ product_id, quantity, size }]. Returns { orderId, total }.
@@ -119,8 +159,7 @@ async function placeOrderTx(userId, items, info) {
     }
 
     const subtotal = items.reduce((sum, it) => sum + Number(byId.get(it.product_id).price) * it.quantity, 0);
-    const shipping = subtotal >= 10000 ? 0 : 299; // mirrors the storefront rule
-    const total = Math.round((subtotal + shipping) * 100) / 100;
+    const total = computeTotal(subtotal); // mirrors the storefront shipping rule
 
     if (info.expectedTotal != null && Math.abs(info.expectedTotal - total) > 0.01) {
       throw Object.assign(new Error('Order total does not match current prices. Please refresh your cart.'), { http: 409 });
@@ -161,6 +200,9 @@ const paymentAlreadyUsed = async (paymentId) => {
 };
 
 module.exports = {
+  quoteItems,
+  getCartItemsForQuote,
+  recordOrphanPayment,
   placeOrderTx,
   paymentAlreadyUsed,
   createOrder,

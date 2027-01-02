@@ -97,6 +97,21 @@ function createEtaDate() {
   return eta;
 }
 
+function parseItems(rawItems) {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return { error: 'Order must contain at least one item.' };
+  if (rawItems.length > MAX_ITEMS) return { error: 'Too many items in one order.' };
+  const items = [];
+  for (const raw of rawItems) {
+    const product_id = toPosInt(raw && raw.product_id);
+    const quantity = toPosInt(raw && raw.quantity);
+    if (!product_id || !quantity || quantity > MAX_QTY) {
+      return { error: `Each item needs a valid product_id and a quantity between 1 and ${MAX_QTY}.` };
+    }
+    items.push({ product_id, quantity, size: cleanStr(raw.size, 20) });
+  }
+  return { items };
+}
+
 // ➕ Place Order
 // Prices, totals and stock are decided on the server; client-sent totals are only
 // used as a consistency check, never trusted.
@@ -106,20 +121,9 @@ const placeOrder = async (req, res) => {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
   const paymentMethod = body.payment_method || 'COD';
 
-  if (!Array.isArray(body.items) || body.items.length === 0) {
-    return fail(res, 'Order must contain at least one item.');
-  }
-  if (body.items.length > MAX_ITEMS) return fail(res, 'Too many items in one order.');
-
-  const items = [];
-  for (const raw of body.items) {
-    const product_id = toPosInt(raw && raw.product_id);
-    const quantity = toPosInt(raw && raw.quantity);
-    if (!product_id || !quantity || quantity > MAX_QTY) {
-      return fail(res, `Each item needs a valid product_id and a quantity between 1 and ${MAX_QTY}.`);
-    }
-    items.push({ product_id, quantity, size: cleanStr(raw.size, 20) });
-  }
+  const parsed = parseItems(body.items);
+  if (parsed.error) return fail(res, parsed.error);
+  const items = parsed.items;
 
   const address = cleanStr(body.shipping_address, 500);
   if (!address) return fail(res, 'Shipping address is required.');
@@ -177,7 +181,20 @@ const placeOrder = async (req, res) => {
       return ok(res, groupOrderRows(rows)[0], 'Order placed successfully.', 201);
     });
   } catch (err) {
-    if (err.http) return fail(res, err.message, err.http);
+    if (err.http) {
+      // The shopper already paid but the order can't be fulfilled: keep a record so it can be refunded.
+      if (paymentMethod === 'Razorpay' && paidAmount != null) {
+        try {
+          await Order.recordOrphanPayment(userId, {
+            shipping_address: address, razorpay_order_id, razorpay_payment_id, razorpay_signature,
+          }, paidAmount);
+          return fail(res, `${err.message} Your payment was received and will be refunded.`, err.http);
+        } catch (recErr) {
+          console.error('CRITICAL: paid order could not be recorded', razorpay_payment_id, recErr);
+        }
+      }
+      return fail(res, err.message, err.http);
+    }
     console.error('placeOrder error:', err);
     return fail(res, 'Database error.', 500);
   }
@@ -228,6 +245,23 @@ const createRazorpayOrder = async (req, res) => {
     const { amount } = req.body;
     if (!isMoney(amount) || Number(amount) <= 0) {
       return fail(res, 'A valid amount is required.');
+    }
+
+    // Check prices, stock and total BEFORE the payment window opens, so the
+    // shopper is never charged for a bag that can't be fulfilled. Items come
+    // from the request if sent, otherwise from the saved server-side bag.
+    let rawItems = req.body.items;
+    if (!Array.isArray(rawItems)) rawItems = await Order.getCartItemsForQuote(req.user.sub);
+    const parsed = parseItems(rawItems);
+    if (parsed.error) return fail(res, parsed.error);
+    try {
+      const { total } = await Order.quoteItems(parsed.items);
+      if (Math.abs(total - Number(amount)) > 0.01) {
+        return fail(res, 'Prices have changed since you opened your bag. Please refresh and try again.', 409);
+      }
+    } catch (qErr) {
+      if (qErr.http) return fail(res, qErr.message, qErr.http);
+      throw qErr;
     }
 
     const options = {
