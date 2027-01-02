@@ -368,7 +368,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
   async function fetchRecommendations() {
     if (!USE_API || !user) return
     try {
-      const response = await recommendationsApi.getRecommendations(user.id)
+      const response = await recommendationsApi.getRecommendations()
       if (response.success && response.data.length > 0) {
         setRecommendedProducts(response.data)
       }
