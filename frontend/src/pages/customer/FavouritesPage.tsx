@@ -40,13 +40,12 @@ export default function FavouritesPage() {
       </div>
 
       <SectionCard
-        description="This stays intentionally lightweight so the primary browse-cart-order loop remains the main delivery path."
+        description="Everything you have saved, ready to move to your bag."
         title="Saved for later"
       >
         {favouriteProducts.length === 0 ? (
           <p className={styles.emptyState}>
-            Nothing is saved yet. Use the save control on any product card to keep
-            strong options here.
+            Nothing is saved yet. Tap the heart on any product to keep it here.
           </p>
         ) : (
           <div className={styles.productGrid}>

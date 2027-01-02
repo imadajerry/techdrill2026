@@ -3,11 +3,25 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import PageIntro from '../../components/ui/PageIntro'
 import SectionCard from '../../components/ui/SectionCard'
 import StatusBadge from '../../components/ui/StatusBadge'
-import { createRazorpayOrder } from '../../api/orders'
+import {
+  createRazorpayOrder,
+  describeOrderError,
+  placeOrder as placeOrderOnServer,
+} from '../../api/orders'
 import { useAppState } from '../../context/AppStateContext'
 import { useAuth } from '../../context/AuthContext'
 import { formatCurrency } from '../../utils/formatCurrency'
 import styles from './CustomerPages.module.css'
+
+type RazorpaySuccess = {
+  razorpay_order_id: string
+  razorpay_payment_id: string
+  razorpay_signature: string
+}
+
+type RazorpayFailure = { error: { description: string } }
+
+const RAZORPAY_KEY_ID = import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined
 
 const loadScript = (src: string) => {
   return new Promise((resolve) => {
@@ -23,7 +37,7 @@ const loadScript = (src: string) => {
 export default function CheckoutPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { cartItems, placeOrder } = useAppState()
+  const { cartItems, placeOrder, refreshCart, refreshProducts } = useAppState()
   const [shippingAddress, setShippingAddress] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -44,6 +58,11 @@ export default function CheckoutPage() {
 
     if (!shippingAddress.trim()) {
       setErrorMessage('Shipping address is required before placing the order.')
+      return
+    }
+
+    if (!RAZORPAY_KEY_ID) {
+      setErrorMessage('Online payment is not set up yet. Please try again later.')
       return
     }
 
@@ -68,23 +87,53 @@ export default function CheckoutPage() {
       const { id: order_id, currency, amount } = orderResponse.data;
 
       const options = {
-        key: 'rzp_test_SbZLWD4zl8YqhQ', // As supplied from the earlier backend envs
+        key: RAZORPAY_KEY_ID,
         amount: amount.toString(),
         currency: currency,
         name: 'TechDrill2026',
         description: 'Complete your purchase',
         order_id: order_id,
-        handler: async (response: any) => {
-          // Success Callback: Proceed with local application state order placement
+        handler: async (response: RazorpaySuccess) => {
+          const razorpayDetails = {
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          }
+
+          // Save the order on the server first so we only confirm what it accepted.
+          try {
+            const saved = await placeOrderOnServer({
+              items: cartItems.map((item) => ({
+                product_id: item.product.id,
+                quantity: item.quantity,
+                size: item.size,
+                price: item.product.price,
+              })),
+              total_amount: total,
+              payment_method: 'Razorpay',
+              shipping_address: shippingAddress.trim(),
+              ...razorpayDetails,
+            })
+            if (!saved.success) throw new Error(saved.message)
+          } catch (error) {
+            const { status, message } = describeOrderError(error)
+            setIsSubmitting(false)
+            refreshCart()
+            refreshProducts()
+            setErrorMessage(
+              status === 409
+                ? `${message} Your bag has been refreshed with the latest prices and stock. If you were charged, your payment reference is ${razorpayDetails.razorpay_payment_id}; please keep it for support.`
+                : `We could not save your order (${message}). If you were charged, your payment reference is ${razorpayDetails.razorpay_payment_id}; please keep it for support.`,
+            )
+            return
+          }
+
           const createdOrder = placeOrder(
             {
               paymentMethod: 'Razorpay',
               shippingAddress,
-              razorpayDetails: {
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              }
+              savedOnServer: true,
+              razorpayDetails,
             },
             {
               email: user?.email ?? 'customer@techdrill.dev',
@@ -118,14 +167,15 @@ export default function CheckoutPage() {
         }
       };
 
-      const rzp = new (window as any).Razorpay(options);
-      rzp.on('payment.failed', function (response: any) {
+      const Razorpay = (window as unknown as { Razorpay: new (o: unknown) => { on: (e: string, cb: (r: RazorpayFailure) => void) => void; open: () => void } }).Razorpay
+      const rzp = new Razorpay(options)
+      rzp.on('payment.failed', function (response) {
         setErrorMessage(response.error.description);
         setIsSubmitting(false);
       });
       rzp.open();
 
-    } catch (error) {
+    } catch {
       setErrorMessage("Checkout service unavailable. Please contact support.");
       setIsSubmitting(false);
     }
@@ -140,24 +190,26 @@ export default function CheckoutPage() {
               Back to cart
             </Link>
             <Link className={styles.primaryAction} to="/orders">
-              Review order history
+              View my orders
             </Link>
           </>
         }
-        description="Confirm delivery details and convert the active bag into a live order using Razorpay."
+        description="Confirm your delivery details and pay to place the order."
         eyebrow="Checkout"
         title="Place the order."
       />
 
       <div className={styles.checkoutLayout}>
         <SectionCard
-          description="This step now creates real customer and admin order records inside the shared app state."
+          description="Tell us where to deliver, then pay securely with Razorpay."
           title="Delivery and payment"
         >
           <form className={styles.checkoutForm} onSubmit={handleSubmit}>
             <label className={styles.checkoutField}>
               <span className={styles.checkoutLabel}>Shipping address</span>
               <textarea
+                autoComplete="street-address"
+                required
                 className={styles.checkoutTextarea}
                 onChange={(event) => setShippingAddress(event.target.value)}
                 placeholder="House or flat number, street, city, state, postal code"
@@ -174,8 +226,9 @@ export default function CheckoutPage() {
               Orders placed from checkout are marked paid through Razorpay.
             </StatusBadge>
 
+
             {errorMessage ? (
-              <div className={styles.checkoutError}>{errorMessage}</div>
+              <div className={styles.checkoutError} role="alert">{errorMessage}</div>
             ) : null}
 
             <button
@@ -183,14 +236,14 @@ export default function CheckoutPage() {
               disabled={isSubmitting}
               type="submit"
             >
-              {isSubmitting ? 'Placing order...' : 'Pay with Razorpay'}
+              {isSubmitting ? 'Processing payment...' : 'Pay with Razorpay'}
             </button>
           </form>
         </SectionCard>
 
         <div className={styles.stack}>
           <SectionCard
-            description="The order summary uses the same cart math shown on the bag page."
+            description="Check your items before paying."
             title="Review"
           >
             <div className={styles.checkoutItems}>
@@ -216,7 +269,7 @@ export default function CheckoutPage() {
           </SectionCard>
 
           <SectionCard
-            description="Express shipping remains free above the current threshold."
+            description="Shipping is free on orders above ₹10,000."
             title="Totals"
           >
             <div className={styles.summaryList}>
