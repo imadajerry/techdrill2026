@@ -6,7 +6,7 @@
 .statsGrid {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 
 .asideBlock {
@@ -124,7 +124,7 @@
 .pricingGrid {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 }
 
 .inventoryCard,
@@ -190,6 +190,7 @@
 
 .editorField {
   display: grid;
+  min-width: 0;
   gap: 8px;
 }
 
@@ -200,7 +201,9 @@
   color: var(--color-text-strong);
   font: inherit;
   min-height: 44px;
+  min-width: 0;
   padding: 0 14px;
+  width: 100%;
 }
 
 .inlineHint {
@@ -230,7 +233,7 @@
 .splitGrid {
   display: grid;
   gap: 20px;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 }
 
 .historyList {
@@ -271,5 +274,33 @@
 
   .editorGrid {
     grid-template-columns: 1fr;
+  }
+}
+
+.noticeLoading {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.noticeError {
+  align-items: center;
+  background: #fdecec;
+  border: 1px solid #e3a3a3;
+  border-radius: 16px;
+  color: #8a1c1c;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 12px 16px;
+}
+
+@media (max-width: 720px) {
+  .inlineActions > button {
+    flex: 1 1 calc(50% - 10px);
+  }
+
+  .rowActions > button {
+    flex: 1 1 auto;
   }
 }

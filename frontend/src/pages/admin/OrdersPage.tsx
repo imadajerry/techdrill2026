@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AdminDataNotice from '../../components/ui/AdminDataNotice'
 import PageIntro from '../../components/ui/PageIntro'
 import SectionCard from '../../components/ui/SectionCard'
 import StatCard from '../../components/ui/StatCard'
@@ -74,6 +75,8 @@ export default function AdminOrdersPage() {
 
   return (
     <div className={styles.page}>
+      <AdminDataNotice />
+
       <PageIntro
         aside={
           <div className={styles.asideBlock}>
