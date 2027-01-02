@@ -121,6 +121,7 @@ export default function AdminOrdersPage() {
                 selectedStatus === status ? styles.filterActive : ''
               }`.trim()}
               key={status}
+              aria-pressed={selectedStatus === status}
               onClick={() => setSelectedStatus(status)}
               type="button"
             >
@@ -129,6 +130,11 @@ export default function AdminOrdersPage() {
           ))}
         </div>
         <div className={styles.list}>
+          {filteredOrders.length === 0 ? (
+            <p className={styles.inlineHint}>
+              No {selectedStatus === 'all' ? '' : `${selectedStatus} `}orders to show.
+            </p>
+          ) : null}
           {filteredOrders.map((order) => (
             <article className={styles.row} key={order.id}>
               <div>
