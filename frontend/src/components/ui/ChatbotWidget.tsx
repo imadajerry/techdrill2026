@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X } from 'lucide-react';
+import axios from 'axios';
 import apiClient from '../../api/client';
 import styles from './ChatbotWidget.module.css';
 
@@ -64,8 +65,10 @@ export default function ChatbotWidget() {
       };
 
       setMessages((prev) => [...prev, botMessage]);
-    } catch (error: any) {
-      const errorMsg = error.response?.data?.message || 'Connection Error. Is the backend running?';
+    } catch (error: unknown) {
+      const errorMsg =
+        (axios.isAxiosError<{ message?: string }>(error) && error.response?.data?.message) ||
+        'Connection Error. Is the backend running?';
       setMessages((prev) => [
         ...prev,
         { id: (Date.now() + 1).toString(), sender: 'bot', text: `⚠️ Error: ${errorMsg}` },
