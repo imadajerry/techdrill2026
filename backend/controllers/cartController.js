@@ -1,5 +1,9 @@
 const Cart = require('../models/cartModel');
+const Product = require('../models/productModel');
 const { ok, fail } = require('../utils/responseHelper');
+const { toPosInt, cleanStr } = require('../utils/validate');
+
+const MAX_QTY = 20;
 
 // Transform cart rows from DB to frontend CartItem shape
 function normalizeCartItem(row) {
@@ -22,18 +26,25 @@ function normalizeCartItem(row) {
   };
 }
 
-// ➕ Add to cart
+// ➕ Add to cart (price always comes from the catalogue, never the client)
 const addItem = (req, res) => {
   const userId = req.user.sub;
-  const { product_id, quantity, price, size } = req.body;
+  const productId = toPosInt(req.body.product_id);
+  const quantity = req.body.quantity == null ? 1 : toPosInt(req.body.quantity);
+  const size = cleanStr(req.body.size, 20) || null;
 
-  if (!product_id || !price) {
-    return fail(res, 'product_id and price are required.');
-  }
+  if (!productId) return fail(res, 'A valid product_id is required.');
+  if (!quantity || quantity > MAX_QTY) return fail(res, `Quantity must be between 1 and ${MAX_QTY}.`);
 
-  Cart.addToCart({ user_id: userId, product_id, quantity: quantity || 1, price, size: size || null }, (err) => {
+  Product.getProductById(productId, (err, rows) => {
     if (err) return fail(res, 'Database error.', 500);
-    return ok(res, null, 'Item added to cart.', 201);
+    if (rows.length === 0) return fail(res, 'Product not found.', 404);
+    if (rows[0].stock < 1) return fail(res, 'This product is out of stock.', 409);
+
+    Cart.addToCart({ user_id: userId, product_id: productId, quantity, price: rows[0].price, size }, (err) => {
+      if (err) return fail(res, 'Database error.', 500);
+      return ok(res, null, 'Item added to cart.', 201);
+    });
   });
 };
 
@@ -50,14 +61,15 @@ const getCart = (req, res) => {
 // ✏️ Update quantity
 const updateItem = (req, res) => {
   const { id } = req.params;
-  const { quantity } = req.body;
+  const quantity = toPosInt(req.body.quantity);
 
-  if (!quantity || quantity < 1) {
-    return fail(res, 'Quantity must be at least 1.');
+  if (!quantity || quantity > MAX_QTY) {
+    return fail(res, `Quantity must be between 1 and ${MAX_QTY}.`);
   }
 
-  Cart.updateCartItem(id, quantity, (err) => {
+  Cart.updateCartItem(id, req.user.sub, quantity, (err, result) => {
     if (err) return fail(res, 'Database error.', 500);
+    if (result && result.affectedRows === 0) return fail(res, 'Cart item not found.', 404);
     return ok(res, { id: String(id) }, 'Cart updated.');
   });
 };
@@ -66,8 +78,9 @@ const updateItem = (req, res) => {
 const removeItem = (req, res) => {
   const { id } = req.params;
 
-  Cart.removeFromCart(id, (err) => {
+  Cart.removeFromCart(id, req.user.sub, (err, result) => {
     if (err) return fail(res, 'Database error.', 500);
+    if (result && result.affectedRows === 0) return fail(res, 'Cart item not found.', 404);
     return ok(res, { id: String(id) }, 'Item removed.');
   });
 };

@@ -1,39 +1,46 @@
 const express = require('express');
 const cors = require('cors');
+const { fail } = require('./utils/responseHelper');
 
 const app = express();
+app.disable('x-powered-by');
 
-// Middleware
-app.use(express.json());
-app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:4173'],
-  credentials: true,
-}));
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:4173')
+  .split(',').map((s) => s.trim()).filter(Boolean);
 
+// Basic security headers
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+  });
+  next();
+});
 
-// Routes
-const authRoutes = require('./routes/authRoutes');
-app.use('/api/auth', authRoutes);
+app.use(express.json({ limit: '100kb' }));
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 
-const productRoutes = require('./routes/productRoutes');
-app.use('/api', productRoutes);
+app.get('/api/health', (req, res) => res.json({ success: true, data: { status: 'ok' }, message: 'OK' }));
 
-const cartRoutes = require('./routes/cartRoutes');
-app.use('/api', cartRoutes);
+app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api', require('./routes/productRoutes'));
+app.use('/api', require('./routes/cartRoutes'));
+app.use('/api', require('./routes/orderRoutes'));
+app.use('/api', require('./routes/adminRoutes'));
+app.use('/api', require('./routes/favouriteRoutes'));
+app.use('/api', require('./routes/chatRoutes'));
+app.use('/api', require('./routes/smartRecommendation'));
 
-const orderRoutes = require('./routes/orderRoutes');
-app.use('/api', orderRoutes);
+app.use((req, res) => fail(res, 'Route not found.', 404));
 
-const adminRoutes = require('./routes/adminRoutes');
-app.use('/api', adminRoutes);
-
-const favouriteRoutes = require('./routes/favouriteRoutes');
-app.use('/api', favouriteRoutes);
-
-const chatRoutes = require('./routes/chatRoutes');
-app.use('/api', chatRoutes);
-
-const recomRoutes = require('./routes/smartRecommendation');
-app.use('/api', recomRoutes);
+// Central error handler (malformed JSON, unexpected throws) - never leak internals.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') return fail(res, 'Invalid JSON body.', 400);
+  if (err.type === 'entity.too.large') return fail(res, 'Request body too large.', 413);
+  console.error('Unhandled error:', err);
+  return fail(res, 'Internal server error.', 500);
+});
 
 module.exports = app;

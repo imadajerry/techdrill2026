@@ -1,5 +1,6 @@
 const Product = require('../models/productModel');
 const { ok, fail } = require('../utils/responseHelper');
+const { validateProduct, toPosInt } = require('../utils/validate');
 
 // Helper: normalize product row from MySQL to match frontend Product type
 function normalizeProduct(row) {
@@ -20,6 +21,8 @@ function normalizeProduct(row) {
 // ➕ Create
 const createProduct = (req, res) => {
   const product = req.body;
+  const invalid = validateProduct(product);
+  if (invalid) return fail(res, invalid);
 
   Product.createProduct(product, (err, result) => {
     if (err) {
@@ -33,7 +36,8 @@ const createProduct = (req, res) => {
 
 // 📥 Get All
 const getProducts = (req, res) => {
-  const { category, search } = req.query;
+  const category = typeof req.query.category === 'string' ? req.query.category : '';
+  const search = typeof req.query.search === 'string' ? req.query.search.slice(0, 100) : '';
 
   if (search) {
     return Product.searchProducts(search, (err, results) => {
@@ -69,9 +73,12 @@ const getProduct = (req, res) => {
 // ✏️ Update
 const updateProduct = (req, res) => {
   const { id } = req.params;
+  const invalid = validateProduct(req.body);
+  if (invalid) return fail(res, invalid);
 
-  Product.updateProduct(id, req.body, (err) => {
+  Product.updateProduct(id, req.body, (err, result) => {
     if (err) return fail(res, 'Database error.', 500);
+    if (result && result.affectedRows === 0) return fail(res, 'Product not found.', 404);
     return ok(res, { id: String(id) }, 'Product updated.');
   });
 };
@@ -80,8 +87,12 @@ const updateProduct = (req, res) => {
 const deleteProduct = (req, res) => {
   const { id } = req.params;
 
-  Product.deleteProduct(id, (err) => {
-    if (err) return fail(res, 'Database error.', 500);
+  Product.deleteProduct(id, (err, result) => {
+    if (err) {
+      if (err.code === 'ER_ROW_IS_REFERENCED_2') return fail(res, 'Product is part of existing orders.', 409);
+      return fail(res, 'Database error.', 500);
+    }
+    if (result && result.affectedRows === 0) return fail(res, 'Product not found.', 404);
     return ok(res, { id: String(id) }, 'Product deleted.');
   });
 };

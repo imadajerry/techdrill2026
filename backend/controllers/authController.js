@@ -1,9 +1,14 @@
 const User = require('../models/userModel');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const { getJwtSecret } = require('../config/jwt_token');
 const { ok, fail } = require('../utils/responseHelper');
 
 const pendingRegistrations = new Map();
+const OTP_TTL_MS = 10 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function createTokenPayload(user) {
   return {
@@ -26,7 +31,7 @@ function normalizeUserRecord(user) {
 const { sendOtpEmail } = require('../utils/mailer');
 
 function createOtp() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
 // 🔐 REGISTER
@@ -35,8 +40,20 @@ const registerUser = (req, res) => {
   const resolvedName = (name || username || '').trim();
   const normalizedEmail = (email || '').trim().toLowerCase();
 
-  if (!resolvedName || !normalizedEmail || !password) {
+  if (!resolvedName || !normalizedEmail || !password || typeof password !== 'string') {
     return fail(res, 'Name, email, and password are required.');
+  }
+  if (!EMAIL_RE.test(normalizedEmail) || normalizedEmail.length > 255) {
+    return fail(res, 'Please enter a valid email address.');
+  }
+  if (password.length < 8 || password.length > 72) {
+    return fail(res, 'Password must be 8 to 72 characters long.');
+  }
+  if (!/\d/.test(password)) {
+    return fail(res, 'Password must contain at least one number.');
+  }
+  if (resolvedName.length > 100) {
+    return fail(res, 'Name is too long.');
   }
 
   User.getUserByEmail(normalizedEmail, async (err, results) => {
@@ -62,6 +79,8 @@ const registerUser = (req, res) => {
       email: normalizedEmail,
       password: await bcrypt.hash(password, 10),
       otp: otp,
+      expiresAt: Date.now() + OTP_TTL_MS,
+      attempts: 0,
     });
 
     return ok(res, { email: normalizedEmail }, 'OTP sent to your email.', 201);
@@ -71,7 +90,7 @@ const registerUser = (req, res) => {
 // ✅ VERIFY OTP
 const verifyOtp = (req, res) => {
   const normalizedEmail = (req.body.email || '').trim().toLowerCase();
-  const otp = (req.body.otp || '').trim();
+  const otp = String(req.body.otp || '').trim();
   const pendingRegistration = pendingRegistrations.get(normalizedEmail);
 
   if (!normalizedEmail || !otp) {
@@ -82,7 +101,20 @@ const verifyOtp = (req, res) => {
     return fail(res, 'Registration session not found. Start again.', 404);
   }
 
-  if (pendingRegistration.otp !== otp) {
+  if (pendingRegistration.expiresAt && pendingRegistration.expiresAt < Date.now()) {
+    pendingRegistrations.delete(normalizedEmail);
+    return fail(res, 'OTP expired. Start again.', 410);
+  }
+
+  pendingRegistration.attempts = (pendingRegistration.attempts || 0) + 1;
+  if (pendingRegistration.attempts > MAX_OTP_ATTEMPTS) {
+    pendingRegistrations.delete(normalizedEmail);
+    return fail(res, 'Too many incorrect attempts. Start again.', 429);
+  }
+
+  const a = Buffer.from(pendingRegistration.otp);
+  const b = Buffer.from(otp);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return fail(res, 'Invalid OTP.');
   }
 
@@ -95,6 +127,10 @@ const verifyOtp = (req, res) => {
     (err) => {
       if (err) {
         console.error(err);
+        if (err.code === 'ER_DUP_ENTRY') {
+          pendingRegistrations.delete(normalizedEmail);
+          return fail(res, 'An account with this email already exists.', 409);
+        }
         return fail(res, 'Database error.', 500);
       }
 
@@ -107,7 +143,11 @@ const verifyOtp = (req, res) => {
 // 🔐 LOGIN
 const loginUser = (req, res) => {
   const normalizedEmail = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+
+  if (!normalizedEmail || !password) {
+    return fail(res, 'Email and password are required.');
+  }
 
   User.getUserByEmail(normalizedEmail, async (err, results) => {
     if (err) {
@@ -115,7 +155,7 @@ const loginUser = (req, res) => {
     }
 
     if (results.length === 0) {
-      return fail(res, 'User not found.', 401);
+      return fail(res, 'Invalid email or password.', 401);
     }
 
     const user = results[0];
@@ -132,13 +172,13 @@ const loginUser = (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
-      return fail(res, 'Invalid password.', 401);
+      return fail(res, 'Invalid email or password.', 401);
     }
 
     const normalizedUser = normalizeUserRecord(user);
     const token = jwt.sign(
       createTokenPayload(normalizedUser),
-      process.env.JWT_SECRET || 'secretkey',
+      getJwtSecret(),
       { expiresIn: '1d' },
     );
 

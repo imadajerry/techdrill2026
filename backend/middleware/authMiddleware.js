@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { fail } = require('../utils/responseHelper');
+const { getJwtSecret } = require('../config/jwt_token');
 
 const verifyToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -14,7 +15,7 @@ const verifyToken = (req, res, next) => {
     : authHeader;
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secretkey');
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
     req.user = decoded;
     next();
   } catch (err) {

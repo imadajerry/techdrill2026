@@ -93,7 +93,118 @@ const getOrderById = (orderId, callback) => {
   db.query(sql, [orderId], callback);
 };
 
+const SHIPPING_FREE_FROM = 10000;
+const SHIPPING_FEE = 299;
+const computeTotal = (subtotal) =>
+  Math.round((subtotal + (subtotal >= SHIPPING_FREE_FROM ? 0 : SHIPPING_FEE)) * 100) / 100;
+
+// Read-only price/stock check used before the payment window opens.
+// Throws an error with .http set when the bag can't be fulfilled.
+async function quoteItems(items) {
+  const ids = [...new Set(items.map((i) => i.product_id))];
+  const [products] = await db.promise().query('SELECT id, name, price, stock FROM products WHERE id IN (?)', [ids]);
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const wanted = new Map();
+  for (const it of items) {
+    if (!byId.has(it.product_id)) throw Object.assign(new Error('A product in your bag no longer exists.'), { http: 404 });
+    wanted.set(it.product_id, (wanted.get(it.product_id) || 0) + it.quantity);
+  }
+  for (const [pid, qty] of wanted) {
+    const p = byId.get(pid);
+    if (p.stock < qty) throw Object.assign(new Error(`Only ${p.stock} left of ${p.name}.`), { http: 409 });
+  }
+  const subtotal = items.reduce((sum, it) => sum + Number(byId.get(it.product_id).price) * it.quantity, 0);
+  return { total: computeTotal(subtotal) };
+}
+
+const getCartItemsForQuote = async (userId) => {
+  const [rows] = await db.promise().query('SELECT product_id, quantity FROM cart WHERE user_id = ?', [userId]);
+  return rows.map((r) => ({ product_id: r.product_id, quantity: r.quantity }));
+};
+
+// A verified payment that could not become an order (e.g. stock ran out after
+// paying). Stored as a rejected, paid order so an admin can refund it; no schema change.
+async function recordOrphanPayment(userId, info, amount) {
+  const [r] = await db.promise().query(
+    `INSERT INTO orders (user_id, total_amount, status, payment_method, payment_status, shipping_address, tracking_note, razorpay_order_id, razorpay_payment_id, razorpay_signature)
+     VALUES (?, ?, 'rejected', 'Razorpay', 'paid', ?, ?, ?, ?, ?)`,
+    [userId, amount, info.shipping_address, 'REFUND DUE: payment received but the order could not be fulfilled (stock changed).',
+      info.razorpay_order_id, info.razorpay_payment_id, info.razorpay_signature]);
+  return r.insertId;
+}
+
+// 🔒 Place an order atomically: lock products, verify stock, decrement stock,
+// insert order + items (prices taken from the catalogue) and clear the cart.
+// `items` is [{ product_id, quantity, size }]. Returns { orderId, total }.
+async function placeOrderTx(userId, items, info) {
+  const conn = await db.promise().getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const ids = [...new Set(items.map((i) => i.product_id))].sort((a, b) => a - b);
+    const [products] = await conn.query(
+      'SELECT id, name, price, stock FROM products WHERE id IN (?) ORDER BY id FOR UPDATE', [ids]);
+    const byId = new Map(products.map((p) => [p.id, p]));
+
+    const wanted = new Map();
+    for (const it of items) {
+      if (!byId.has(it.product_id)) throw Object.assign(new Error('Product not found.'), { http: 404 });
+      wanted.set(it.product_id, (wanted.get(it.product_id) || 0) + it.quantity);
+    }
+    for (const [pid, qty] of wanted) {
+      const p = byId.get(pid);
+      if (p.stock < qty) {
+        throw Object.assign(new Error(`Only ${p.stock} left of ${p.name}.`), { http: 409 });
+      }
+    }
+
+    const subtotal = items.reduce((sum, it) => sum + Number(byId.get(it.product_id).price) * it.quantity, 0);
+    const total = computeTotal(subtotal); // mirrors the storefront shipping rule
+
+    if (info.expectedTotal != null && Math.abs(info.expectedTotal - total) > 0.01) {
+      throw Object.assign(new Error('Order total does not match current prices. Please refresh your cart.'), { http: 409 });
+    }
+    if (info.paidAmount != null && Math.abs(info.paidAmount - total) > 0.01) {
+      throw Object.assign(new Error('Paid amount does not match the order total.'), { http: 409 });
+    }
+
+    for (const [pid, qty] of wanted) {
+      await conn.query('UPDATE products SET stock = stock - ? WHERE id = ?', [qty, pid]);
+    }
+
+    const [orderRes] = await conn.query(
+      `INSERT INTO orders (user_id, total_amount, status, payment_method, payment_status, shipping_address, eta, tracking_note, razorpay_order_id, razorpay_payment_id, razorpay_signature)
+       VALUES (?, ?, 'placed', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, total, info.payment_method, info.payment_status, info.shipping_address, info.eta, info.tracking_note,
+        info.razorpay_order_id || null, info.razorpay_payment_id || null, info.razorpay_signature || null]);
+    const orderId = orderRes.insertId;
+
+    await conn.query('INSERT INTO order_items (order_id, product_id, quantity, size, price) VALUES ?', [
+      items.map((it) => [orderId, it.product_id, it.quantity, it.size || null, byId.get(it.product_id).price]),
+    ]);
+    await conn.query('DELETE FROM cart WHERE user_id = ?', [userId]);
+
+    await conn.commit();
+    return { orderId, total };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+const paymentAlreadyUsed = async (paymentId) => {
+  const [rows] = await db.promise().query('SELECT id FROM orders WHERE razorpay_payment_id = ? LIMIT 1', [paymentId]);
+  return rows.length > 0;
+};
+
 module.exports = {
+  quoteItems,
+  getCartItemsForQuote,
+  recordOrphanPayment,
+  placeOrderTx,
+  paymentAlreadyUsed,
   createOrder,
   addOrderItems,
   getOrdersByUser,

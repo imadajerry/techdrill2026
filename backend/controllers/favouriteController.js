@@ -1,5 +1,6 @@
 const Favourite = require('../models/favouriteModel');
 const { ok, fail } = require('../utils/responseHelper');
+const { toPosInt } = require('../utils/validate');
 const { normalizeProduct } = require('./productController');
 
 // 📥 Get user's favourites
@@ -25,9 +26,11 @@ const getFavouriteIds = (req, res) => {
 // ➕ Add favourite
 const addFavourite = (req, res) => {
   const userId = req.user.sub;
-  const { productId } = req.params;
+  const productId = toPosInt(req.params.productId);
+  if (!productId) return fail(res, 'Invalid product id.');
 
   Favourite.addFavourite(userId, productId, (err) => {
+    if (err && err.code === 'ER_NO_REFERENCED_ROW_2') return fail(res, 'Product not found.', 404);
     if (err) return fail(res, 'Database error.', 500);
     return ok(res, { productId: String(productId) }, 'Added to favourites.', 201);
   });

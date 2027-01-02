@@ -1,6 +1,8 @@
 const { Resend } = require('resend');
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created lazily: constructing Resend without a key throws at startup.
+let resendClient;
+const getResend = () => resendClient || (resendClient = new Resend(process.env.RESEND_API_KEY));
 
 /**
  * Sends an OTP email to the specified address.
@@ -15,7 +17,7 @@ const sendOtpEmail = async (toEmail, otp) => {
       return false; // Return false so registration flow can gracefully fail or fallback
     }
 
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: 'TechDrill Registration <onboarding@resend.dev>', // resend.dev is allowed on free tier
       to: [toEmail],
       subject: 'TechDrill: Your Verification Code',
