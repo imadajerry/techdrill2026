@@ -1083,16 +1083,18 @@ export function AppStateProvider({ children }: PropsWithChildren) {
             if (res.success) rawData = res.data
           }
 
-          let jsonToConvert: any[] = []
+          type ReportRow = Record<string, unknown>
+          let jsonToConvert: ReportRow[] = []
           if (rawData && typeof rawData === 'object') {
-            if ('summary' in rawData && Array.isArray((rawData as any).summary)) {
-              jsonToConvert = (rawData as any).summary
-            } else if ('orderCounts' in rawData && Array.isArray((rawData as any).orderCounts)) {
-              jsonToConvert = (rawData as any).orderCounts
+            const candidate = rawData as { summary?: unknown; orderCounts?: unknown }
+            if (Array.isArray(candidate.summary)) {
+              jsonToConvert = candidate.summary as ReportRow[]
+            } else if (Array.isArray(candidate.orderCounts)) {
+              jsonToConvert = candidate.orderCounts as ReportRow[]
             } else if (Array.isArray(rawData)) {
-              jsonToConvert = rawData
+              jsonToConvert = rawData as ReportRow[]
             } else {
-              jsonToConvert = [rawData]
+              jsonToConvert = [rawData as ReportRow]
             }
           }
 
