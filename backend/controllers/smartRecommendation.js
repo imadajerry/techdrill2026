@@ -91,13 +91,14 @@ const getSmartRecommendations = async (req, res) => {
     const categories = [...new Set([...cartRows, ...viewRows].map((r) => r.category))];
 
     const picked = [];
-    addUnique(picked, await boughtTogether(interestIds, cartIds, LIMIT));
-    addUnique(picked, await sameCategory(categories, [...cartIds, ...picked.map((p) => p.id)], LIMIT));
+    // Don't suggest what they already bagged or just looked at, except as a last-resort filler.
+    addUnique(picked, await boughtTogether(interestIds, interestIds, LIMIT));
+    addUnique(picked, await sameCategory(categories, [...interestIds, ...picked.map((p) => p.id)], LIMIT));
     addUnique(picked, await bestSellers([...cartIds, ...picked.map((p) => p.id)], LIMIT));
 
     return ok(res, strip(picked));
   } catch (err) {
-    return fail(res, 'Database error.', 500);
+    console.error(err); return fail(res, "Database error.", 500);
   }
 };
 
@@ -116,7 +117,7 @@ const getRelatedProducts = async (req, res) => {
     addUnique(picked, await bestSellers([productId, ...picked.map((p) => p.id)], LIMIT));
     return ok(res, strip(picked.slice(0, 6)));
   } catch (err) {
-    return fail(res, 'Database error.', 500);
+    console.error(err); return fail(res, "Database error.", 500);
   }
 };
 
@@ -141,7 +142,7 @@ const recordView = async (req, res) => {
     }
     return ok(res, { recorded: true });
   } catch (err) {
-    return fail(res, 'Database error.', 500);
+    console.error(err); return fail(res, "Database error.", 500);
   }
 };
 
