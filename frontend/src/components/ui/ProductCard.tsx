@@ -1,5 +1,6 @@
 import { Heart, ShoppingBag } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { recordProductView } from '../../api/recommendations'
 import { useAppState } from '../../context/AppStateContext'
 import type { Product } from '../../types/product'
 import { formatCurrency } from '../../utils/formatCurrency'
@@ -19,6 +20,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   } = useAppState()
   const [selectedSize, setSelectedSize] = useState(availableSizes[1] ?? availableSizes[0])
   const [feedback, setFeedback] = useState('')
+  const viewSent = useRef(false)
   const favourite = isFavourite(product.id)
   const inCartQuantity = getCartQuantity(product.id)
 
@@ -38,13 +40,20 @@ export default function ProductCard({ product }: ProductCardProps) {
     setFeedback(result === 'added' ? 'Added to bag.' : 'Bag quantity updated.')
   }
 
+  // First interaction with a card counts as a view for recommendations.
+  function handleFirstInteraction() {
+    if (viewSent.current) return
+    viewSent.current = true
+    recordProductView(product.id).catch(() => {})
+  }
+
   function handleToggleFavourite() {
     const nextFavourite = toggleFavourite(product.id)
     setFeedback(nextFavourite ? 'Saved to favourites.' : 'Removed from favourites.')
   }
 
   return (
-    <article className={styles.card}>
+    <article className={styles.card} onClick={handleFirstInteraction}>
       <div className={styles.imageWrap}>
         <img
           alt={product.name}

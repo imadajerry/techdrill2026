@@ -4,7 +4,8 @@ import { useAppState } from '../../context/AppStateContext'
 import styles from './HomePage.module.css'
 
 export default function HomePage() {
-  const { cartCount, favouriteProducts, featuredProducts } = useAppState()
+  const { cartCount, favouriteProducts, featuredProducts, recommendedProducts } =
+    useAppState()
 
   return (
     <div>
@@ -35,7 +36,7 @@ export default function HomePage() {
       <section className={styles.stats}>
         <article className={styles.statCard}>
           <p className={styles.statLabel}>Recommended for you</p>
-          <p className={styles.statValue}>{featuredProducts.length} live picks</p>
+          <p className={styles.statValue}>{recommendedProducts.length} picks</p>
         </article>
         <article className={styles.statCard}>
           <p className={styles.statLabel}>Items in bag</p>
@@ -63,6 +64,24 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {recommendedProducts.length > 0 ? (
+        <section className={styles.section}>
+          <div className={styles.sectionHeader}>
+            <div>
+              <h2 className={styles.sectionTitle}>Recommended for you</h2>
+              <p className={styles.sectionCopy}>
+                Based on what you bag, browse and what shoppers buy together.
+              </p>
+            </div>
+          </div>
+          <div className={styles.grid}>
+            {recommendedProducts.slice(0, 6).map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   )
 }
