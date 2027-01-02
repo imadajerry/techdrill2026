@@ -35,8 +35,7 @@ export default function CartPage() {
         >
           {cartItems.length === 0 ? (
             <p className={styles.emptyState}>
-              Your cart is empty. Browse the collection and add a few pairs to
-              continue the main buy flow.
+              Your bag is empty. Browse the collection and add a pair you love.
             </p>
           ) : (
             <div className={styles.cartList}>
@@ -78,14 +77,17 @@ export default function CartPage() {
                       <div className={styles.quantityControl}>
                         <button
                           className={styles.quantityButton}
+                          aria-label={`Decrease quantity of ${item.product.name}`}
                           onClick={() => updateCartItemQuantity(item.id, -1)}
                           type="button"
                         >
                           -
                         </button>
-                        <span>{item.quantity}</span>
+                        <span aria-live="polite">{item.quantity}</span>
                         <button
                           className={styles.quantityButton}
+                          aria-label={`Increase quantity of ${item.product.name}`}
+                          disabled={item.quantity >= item.product.stock}
                           onClick={() => updateCartItemQuantity(item.id, 1)}
                           type="button"
                         >
@@ -94,6 +96,7 @@ export default function CartPage() {
                       </div>
                         <button
                           className={styles.removeButton}
+                          aria-label={`Remove ${item.product.name} from bag`}
                           onClick={() => removeCartItem(item.id)}
                           type="button"
                         >

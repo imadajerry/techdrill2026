@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import LoadingState from '../../components/feedback/LoadingState'
 import ProductCard from '../../components/ui/ProductCard'
 import SectionCard from '../../components/ui/SectionCard'
 import { useAppState } from '../../context/AppStateContext'
 import styles from './CustomerPages.module.css'
 
 export default function ProductsPage() {
-  const { products } = useAppState()
+  const { isLoading, products } = useAppState()
   const [selectedCategory, setSelectedCategory] = useState('All')
   const productCategories = Array.from(
     new Set(products.map((product) => product.category)),
@@ -28,6 +29,7 @@ export default function ProductsPage() {
               className={`${styles.filterButton} ${
                 selectedCategory === category ? styles.filterActive : ''
               }`.trim()}
+              aria-pressed={selectedCategory === category}
               key={category}
               onClick={() => setSelectedCategory(category)}
               type="button"
@@ -36,10 +38,13 @@ export default function ProductsPage() {
             </button>
           ))}
         </div>
-        {filteredProducts.length === 0 ? (
+        {isLoading && products.length === 0 ? (
+          <LoadingState label="Loading the collection..." />
+        ) : filteredProducts.length === 0 ? (
           <p className={styles.emptyState}>
-            No products are available yet. Connect the catalog endpoint to load
-            live inventory into this view.
+            {selectedCategory === 'All'
+              ? 'No products are available right now. Please check back soon.'
+              : `Nothing in ${selectedCategory} right now. Try another category.`}
           </p>
         ) : (
           <div className={styles.productGrid}>

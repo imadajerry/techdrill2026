@@ -1,3 +1,4 @@
+import axios from 'axios'
 import apiClient from './client'
 import type { ApiResponse } from '../types/api'
 import type { CustomerOrder } from '../types/order'
@@ -34,7 +35,21 @@ export async function getMyOrders(): Promise<ApiResponse<CustomerOrder[]>> {
   return response.data
 }
 
-export async function createRazorpayOrder(amount: number): Promise<ApiResponse<{ id: string, currency: string, amount: number }>> {
-  const response = await apiClient.post('/api/orders/razorpay-order', { amount });
+export async function createRazorpayOrder(
+  amount: number,
+  items?: Array<{ product_id: string; quantity: number; size: string }>,
+): Promise<ApiResponse<{ id: string, currency: string, amount: number }>> {
+  const response = await apiClient.post('/api/orders/razorpay-order', { amount, items });
   return response.data;
+}
+
+/** Reads the server's error message (e.g. "Only 2 left of X") and status from a failed call. */
+export function describeOrderError(error: unknown): { status?: number; message: string } {
+  if (axios.isAxiosError<{ message?: string }>(error)) {
+    return {
+      status: error.response?.status,
+      message: error.response?.data?.message ?? 'Could not reach the server.',
+    }
+  }
+  return { message: 'Something went wrong.' }
 }

@@ -20,6 +20,8 @@ export type PaymentMethod = 'Card' | 'COD' | 'Razorpay' | 'UPI'
 export type CheckoutInput = {
   paymentMethod: PaymentMethod
   shippingAddress: string
+  /** True when the order was already saved on the server, so it is not sent again. */
+  savedOnServer?: boolean
   razorpayDetails?: {
     razorpay_order_id: string
     razorpay_payment_id: string

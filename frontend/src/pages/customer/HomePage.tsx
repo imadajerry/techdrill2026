@@ -13,8 +13,8 @@ export default function HomePage() {
           <p className={styles.eyebrow}>Fresh arrivals</p>
           <h1 className={styles.title}>Street-ready pairs with performance roots.</h1>
           <p className={styles.copy}>
-            The customer storefront now runs without seeded catalog fixtures, so
-            the live collection can come directly from backend inventory data.
+            Lightweight runners, everyday court classics and trail-ready pairs,
+            all in stock and shipped fast. Free delivery above ₹10,000.
           </p>
           <div className={styles.ctaRow}>
             <Link className={styles.primaryCta} to="/products">
@@ -26,7 +26,7 @@ export default function HomePage() {
           </div>
         </div>
         <img
-          alt="Premium sneaker storefront hero"
+          alt="A pair of sneakers on a bright background"
           className={styles.heroImage}
           src="https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=1200&q=80"
         />
@@ -52,8 +52,7 @@ export default function HomePage() {
           <div>
             <h2 className={styles.sectionTitle}>Featured drop</h2>
             <p className={styles.sectionCopy}>
-              Featured products render from the shared product contract without
-              any frontend-only seed data.
+              Hand-picked pairs from the latest collection.
             </p>
           </div>
         </div>

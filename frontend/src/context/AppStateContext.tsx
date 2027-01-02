@@ -895,7 +895,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
     )
 
     // Fire-and-forget API call
-    if (USE_API && isAuthenticated) {
+    if (USE_API && isAuthenticated && !input.savedOnServer) {
       const apiInput: ordersApi.PlaceOrderInput = {
         items: cartItems.map((item) => ({
           product_id: item.product.id,
