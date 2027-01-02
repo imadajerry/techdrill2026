@@ -1,0 +1,64 @@
+# One-step local setup:  cp .env.example .env && docker compose up --build
+#   Shop:  http://localhost:5173      API:  http://localhost:8586
+# The database is created and filled with sample data the first time it starts.
+# To reset it to a clean state:  docker compose down -v && docker compose up
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-techdrill_local}
+      MYSQL_DATABASE: techdrill2026
+    ports:
+      - "3307:3306"   # host port 3307 so it does not clash with a local MySQL
+    volumes:
+      - dbdata:/var/lib/mysql
+      # Files here run once, in name order, on first start of an empty volume.
+      - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    image: node:22-slim
+    working_dir: /app
+    command: sh -c "npm install && node index.js"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-techdrill_local}
+      DB_NAME: techdrill2026
+      PORT: 8586
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me-please}
+    volumes:
+      - ./backend:/app
+      - backend_node_modules:/app/node_modules
+    ports:
+      - "8586:8586"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:22-slim
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      VITE_API_URL: http://localhost:8586
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  dbdata:
+  backend_node_modules:
+  frontend_node_modules:
