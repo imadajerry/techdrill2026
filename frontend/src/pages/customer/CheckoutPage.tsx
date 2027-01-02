@@ -82,7 +82,14 @@ export default function CheckoutPage() {
     }
 
     try {
-      const orderResponse = await createRazorpayOrder(total);
+      const orderResponse = await createRazorpayOrder(
+        total,
+        cartItems.map((item) => ({
+          product_id: item.product.id,
+          quantity: item.quantity,
+          size: item.size,
+        })),
+      );
       if (!orderResponse.success) {
         setErrorMessage("Failed to secure checkout session. Please try again.");
         setIsSubmitting(false);
@@ -180,8 +187,16 @@ export default function CheckoutPage() {
       });
       rzp.open();
 
-    } catch {
-      setErrorMessage("Checkout service unavailable. Please contact support.");
+    } catch (error) {
+      const { status, message } = describeOrderError(error)
+      if (status === 409 || status === 400) {
+        // Prices or stock changed: no payment window was opened, so just refresh.
+        refreshCart()
+        refreshProducts()
+        setErrorMessage(`${message} Your bag has been refreshed, so please review it and try again.`)
+      } else {
+        setErrorMessage("Checkout service unavailable. Please contact support.");
+      }
       setIsSubmitting(false);
     }
   }

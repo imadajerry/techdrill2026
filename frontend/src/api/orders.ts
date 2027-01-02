@@ -35,8 +35,11 @@ export async function getMyOrders(): Promise<ApiResponse<CustomerOrder[]>> {
   return response.data
 }
 
-export async function createRazorpayOrder(amount: number): Promise<ApiResponse<{ id: string, currency: string, amount: number }>> {
-  const response = await apiClient.post('/api/orders/razorpay-order', { amount });
+export async function createRazorpayOrder(
+  amount: number,
+  items?: Array<{ product_id: string; quantity: number; size: string }>,
+): Promise<ApiResponse<{ id: string, currency: string, amount: number }>> {
+  const response = await apiClient.post('/api/orders/razorpay-order', { amount, items });
   return response.data;
 }
 
