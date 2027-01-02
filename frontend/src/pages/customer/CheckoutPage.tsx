@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import LoadingState from '../../components/feedback/LoadingState'
 import PageIntro from '../../components/ui/PageIntro'
 import SectionCard from '../../components/ui/SectionCard'
 import StatusBadge from '../../components/ui/StatusBadge'
@@ -37,10 +38,14 @@ const loadScript = (src: string) => {
 export default function CheckoutPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { cartItems, placeOrder, refreshCart, refreshProducts } = useAppState()
+  const { cartItems, isLoading, placeOrder, refreshCart, refreshProducts } = useAppState()
   const [shippingAddress, setShippingAddress] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  if (isLoading && cartItems.length === 0) {
+    return <LoadingState label="Loading your bag..." />
+  }
 
   if (cartItems.length === 0) {
     return <Navigate replace to="/cart" />
