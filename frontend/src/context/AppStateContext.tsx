@@ -90,6 +90,8 @@ type AppStateContextValue = {
   inventoryItems: InventoryItem[]
   isFavourite: (productId: string) => boolean
   isLoading: boolean
+  adminError: string | null
+  reloadAdminData: () => Promise<void>
   managedUsers: ManagedUser[]
   placeOrder: (
     input: CheckoutInput,
@@ -263,6 +265,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
 
   // Loading state
   const [isLoading, setIsLoading] = useState(USE_API)
+  const [adminError, setAdminError] = useState<string | null>(null)
 
   // Core data
   const [products, setProducts] = useState<Product[]>(() =>
@@ -380,6 +383,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
   async function fetchAdminData() {
     if (!USE_API || !isAuthenticated || (role !== 'admin' && role !== 'superadmin')) return
 
+    setAdminError(null)
     try {
       const [dashboardRes, ordersRes, usersRes, inventoryRes] = await Promise.allSettled([
         adminApi.getDashboard(),
@@ -387,6 +391,22 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         adminApi.getUsers(),
         adminApi.getInventory(),
       ])
+
+      const failed = [
+        ['dashboard', dashboardRes],
+        ['orders', ordersRes],
+        ['users', usersRes],
+        ['inventory', inventoryRes],
+      ].filter(
+        ([, r]) =>
+          (r as PromiseSettledResult<{ success: boolean }>).status === 'rejected' ||
+          !(r as PromiseFulfilledResult<{ success: boolean }>).value.success,
+      )
+      if (failed.length > 0) {
+        setAdminError(
+          `Could not load ${failed.map(([n]) => n).join(', ')}. Some figures may be missing or out of date.`,
+        )
+      }
 
       if (dashboardRes.status === 'fulfilled' && dashboardRes.value.success) {
         setDashboardFromApi(dashboardRes.value.data)
@@ -401,6 +421,7 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         setInventoryItems(inventoryRes.value.data)
       }
     } catch {
+      setAdminError('Could not reach the server. Showing sample data.')
       console.warn('Failed to fetch admin data from API, using mocks')
       setAdminOrders(initialAdminOrders.map(cloneAdminOrder))
       setInventoryItems(initialInventoryItems.map(cloneInventoryItem))
@@ -1270,6 +1291,8 @@ export function AppStateProvider({ children }: PropsWithChildren) {
         inventoryItems,
         isFavourite: (productId: string) => favouriteIds.includes(productId),
         isLoading,
+        adminError,
+        reloadAdminData: fetchAdminData,
         managedUsers,
         placeOrder,
         priceHistory,

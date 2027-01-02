@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AdminDataNotice from '../../components/ui/AdminDataNotice'
 import PageIntro from '../../components/ui/PageIntro'
 import SectionCard from '../../components/ui/SectionCard'
 import StatCard from '../../components/ui/StatCard'
@@ -51,6 +52,8 @@ export default function AdminUsersPage() {
 
   return (
     <div className={styles.page}>
+      <AdminDataNotice />
+
       <PageIntro
         aside={
           <div className={styles.asideBlock}>
@@ -94,6 +97,7 @@ export default function AdminUsersPage() {
                 selectedRole === role ? styles.filterActive : ''
               }`.trim()}
               key={role}
+              aria-pressed={selectedRole === role}
               onClick={() => setSelectedRole(role)}
               type="button"
             >
@@ -103,6 +107,9 @@ export default function AdminUsersPage() {
         </div>
 
         <div className={styles.list}>
+          {filteredUsers.length === 0 ? (
+            <p className={styles.inlineHint}>No users match this role.</p>
+          ) : null}
           {filteredUsers.map((user) => (
             <article className={styles.row} key={user.id}>
               <div>

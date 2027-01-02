@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AdminDataNotice from '../../components/ui/AdminDataNotice'
 import PageIntro from '../../components/ui/PageIntro'
 import ProductForm from './ProductForm'
 import SectionCard from '../../components/ui/SectionCard'
@@ -44,6 +45,8 @@ export default function AdminProductsPage() {
 
   return (
     <div className={styles.page}>
+      <AdminDataNotice />
+
       <PageIntro
         aside={
           <div className={styles.asideBlock}>
@@ -60,9 +63,31 @@ export default function AdminProductsPage() {
         title="Manage stock and product readiness."
       />
 
-      {feedbackMessage ? (
-        <StatusBadge tone="accent">{feedbackMessage}</StatusBadge>
-      ) : null}
+      <div className={styles.statsGrid}>
+        <StatCard
+          helper="Products currently tracked in inventory."
+          label="Products"
+          value={`${inventoryItems.length}`}
+        />
+        <StatCard
+          helper="At or below their reorder level."
+          label="Low stock"
+          tone="accent"
+          value={`${lowStockCount}`}
+        />
+        <StatCard
+          helper="Pricing campaigns running now."
+          label="Live discounts"
+          tone="dark"
+          value={`${liveCampaignCount}`}
+        />
+      </div>
+
+      <div aria-live="polite" role="status">
+        {feedbackMessage ? (
+          <StatusBadge tone="accent">{feedbackMessage}</StatusBadge>
+        ) : null}
+      </div>
 
       <SectionCard
         description="Manage products, pricing, and stock levels."
@@ -70,7 +95,7 @@ export default function AdminProductsPage() {
       >
         {!isAddingProduct && !editingProductId && (
           <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'flex-end' }}>
-            <button className={styles.actionButton} onClick={() => setIsAddingProduct(true)}>
+            <button className={styles.actionButton} onClick={() => setIsAddingProduct(true)} type="button">
               + Add New Product
             </button>
           </div>
@@ -91,6 +116,12 @@ export default function AdminProductsPage() {
             />
           )}
 
+          {inventoryItems.length === 0 && !isAddingProduct ? (
+            <p className={styles.inlineHint}>
+              No products yet. Use “Add New Product” to create the first one.
+            </p>
+          ) : null}
+
           {inventoryItems.map((item) => {
             if (editingProductId === item.id) {
               return (
@@ -109,7 +140,10 @@ export default function AdminProductsPage() {
                 />
               )
             }
-            const stockRatio = Math.min(100, (item.stock / (item.reorderLevel * 2)) * 100)
+            const stockRatio =
+              item.reorderLevel > 0
+                ? Math.min(100, (item.stock / (item.reorderLevel * 2)) * 100)
+                : 100
             const liveCampaign = pricingCampaigns.find(
               (campaign) =>
                 campaign.productName === item.name && campaign.status === 'live',
@@ -165,6 +199,7 @@ export default function AdminProductsPage() {
                   <label className={styles.editorField}>
                     <span className={styles.metricLabel}>Base price</span>
                     <input
+                      aria-label={`Base price for ${item.name}`}
                       className={styles.numberInput}
                       min="1"
                       onChange={(event) =>
@@ -213,6 +248,7 @@ export default function AdminProductsPage() {
                     className={styles.secondaryButton}
                     onClick={() => adjustInventoryStock(item.id, -1)}
                     type="button"
+                    aria-label={`Decrease stock of ${item.name}`}
                   >
                     Stock -1
                   </button>
@@ -220,6 +256,7 @@ export default function AdminProductsPage() {
                     className={styles.actionButton}
                     onClick={() => adjustInventoryStock(item.id, 5)}
                     type="button"
+                    aria-label={`Add 5 units to ${item.name}`}
                   >
                     Restock +5
                   </button>
@@ -227,6 +264,7 @@ export default function AdminProductsPage() {
                     className={styles.secondaryButton}
                     onClick={() => adjustInventoryReserved(item.id, -1)}
                     type="button"
+                    aria-label={`Release one reserved unit of ${item.name}`}
                   >
                     Release 1
                   </button>
@@ -234,6 +272,7 @@ export default function AdminProductsPage() {
                     className={styles.secondaryButton}
                     onClick={() => adjustInventoryReserved(item.id, 1)}
                     type="button"
+                    aria-label={`Reserve one unit of ${item.name}`}
                   >
                     Reserve 1
                   </button>
@@ -241,6 +280,7 @@ export default function AdminProductsPage() {
                     className={styles.secondaryButton}
                     onClick={() => setEditingProductId(item.id)}
                     type="button"
+                    aria-label={`Edit ${item.name}`}
                     style={{ marginLeft: 'auto' }}
                   >
                     Edit
@@ -248,13 +288,14 @@ export default function AdminProductsPage() {
                   <button
                     className={styles.secondaryButton}
                     onClick={async () => {
-                      if (window.confirm('Are you sure you want to delete this product?')) {
+                      if (window.confirm(`Delete "${item.name}"? This cannot be undone.`)) {
                         const success = await adminDeleteProduct(item.id)
                         if (success) setFeedbackMessage('Product deleted.')
                         else setFeedbackMessage('Failed to delete product.')
                       }
                     }}
                     type="button"
+                    aria-label={`Delete ${item.name}`}
                     style={{ borderColor: '#c82020', color: '#c82020' }}
                   >
                     Delete

@@ -1,3 +1,4 @@
+import AdminDataNotice from '../../components/ui/AdminDataNotice'
 import { useAppState } from '../../context/AppStateContext'
 import { formatCurrency } from '../../utils/formatCurrency'
 import styles from './DashboardPage.module.css'
@@ -7,6 +8,7 @@ export default function DashboardPage() {
 
   return (
     <section>
+      <AdminDataNotice />
       <div className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Admin dashboard</p>

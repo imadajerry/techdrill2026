@@ -31,30 +31,59 @@ export default function ProductForm({ initialData, onSubmit, onCancel }: Product
     const { name, value } = e.target
     setFormData(prev => ({
       ...prev,
-      [name]: e.target.type === 'number' ? Number(value) : value
+      [name]:
+        e.target.type === 'number'
+          ? value === ''
+            ? name === 'originalPrice' ? undefined : 0
+            : Number(value)
+          : value
     }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsSubmitting(true)
     setError('')
+
+    if (!formData.name.trim() || !formData.sku.trim() || !formData.category.trim()) {
+      setError('Name, SKU and category cannot be blank.')
+      return
+    }
+    if (formData.price <= 0) {
+      setError('Base price must be greater than zero.')
+      return
+    }
+    if (formData.originalPrice !== undefined && formData.originalPrice < formData.price) {
+      setError('Original price must be at least the base price (or left empty).')
+      return
+    }
+    if (!Number.isInteger(formData.stock) || !Number.isInteger(formData.reorderLevel)) {
+      setError('Stock and reorder level must be whole numbers.')
+      return
+    }
+    if (formData.reservedStock > formData.stock) {
+      setError('Reserved stock cannot exceed stock on hand.')
+      return
+    }
+
+    setIsSubmitting(true)
 
     const success = await onSubmit(formData)
     
     if (!success) {
-      setError('An error occurred while saving the product.')
+      setError('Could not save the product. Check your connection and that you are signed in, then try again.')
       setIsSubmitting(false)
     }
   }
 
   return (
-    <form className={styles.inventoryCard} onSubmit={handleSubmit} style={{ gridColumn: '1 / -1', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
+    <form className={styles.inventoryCard} onSubmit={handleSubmit} aria-label={initialData ? 'Edit product' : 'Add new product'} style={{ gridColumn: '1 / -1', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
       <div className={styles.cardHeader}>
         <h3 className={styles.cardTitle}>{initialData ? 'Edit Product' : 'Add New Product'}</h3>
       </div>
 
-      {error && <StatusBadge tone="danger">{error}</StatusBadge>}
+      <div aria-live="assertive" role="alert">
+        {error && <StatusBadge tone="danger">{error}</StatusBadge>}
+      </div>
 
       <div className={styles.metricGrid} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
         <label className={styles.editorField}>

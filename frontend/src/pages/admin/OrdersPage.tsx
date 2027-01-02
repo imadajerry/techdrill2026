@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AdminDataNotice from '../../components/ui/AdminDataNotice'
 import PageIntro from '../../components/ui/PageIntro'
 import SectionCard from '../../components/ui/SectionCard'
 import StatCard from '../../components/ui/StatCard'
@@ -74,6 +75,8 @@ export default function AdminOrdersPage() {
 
   return (
     <div className={styles.page}>
+      <AdminDataNotice />
+
       <PageIntro
         aside={
           <div className={styles.asideBlock}>
@@ -121,6 +124,7 @@ export default function AdminOrdersPage() {
                 selectedStatus === status ? styles.filterActive : ''
               }`.trim()}
               key={status}
+              aria-pressed={selectedStatus === status}
               onClick={() => setSelectedStatus(status)}
               type="button"
             >
@@ -129,6 +133,11 @@ export default function AdminOrdersPage() {
           ))}
         </div>
         <div className={styles.list}>
+          {filteredOrders.length === 0 ? (
+            <p className={styles.inlineHint}>
+              No {selectedStatus === 'all' ? '' : `${selectedStatus} `}orders to show.
+            </p>
+          ) : null}
           {filteredOrders.map((order) => (
             <article className={styles.row} key={order.id}>
               <div>
